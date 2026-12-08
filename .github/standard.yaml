@@ -12,5 +12,5 @@ exceptions:
   - rule: "3.5 walkthrough"
     reason: >-
       The device page, the HA card and the installer are single read-only views with no menus, roles or sign-in,
-      so a menu walkthrough has nothing to cover; they are checked by node tests and manual checks instead
-      (profile.yaml ui: false).
+      so a menu walkthrough has nothing to cover; the regression's page stage renders each at desktop and phone
+      sizes (console errors, sideways scroll, tap targets) instead (profile.yaml ui: false).

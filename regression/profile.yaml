@@ -2,7 +2,7 @@
 # skills read this file; nothing project-specific lives in the skills.
 name: Radon fan monitor
 type: firmware              # ha-integration | firmware | ha-app | server | magicmirror | worker | library
-ui: false                   # no UI of its own (readings and alerts live in Home Assistant): no walkthrough
+ui: false                   # single read-only views, no menus or roles: no walkthrough (the page stage checks them)
 report_tz: Europe/London
 version_file: VERSION
 security_tools: "pip-audit -r requirements-dev.txt, pip-audit -r requirements-firmware.txt, esphome config (firmware/)"
@@ -20,6 +20,10 @@ stages:                     # standard names: ci, unit, page, device, live, manu
     commands:
       - {key: pytest, run: "python3 -m pytest -q -p no:cacheprovider tests --junitxml={junit}", junit: true}
       - {key: node, run: "node --test --test-reporter=junit --test-reporter-destination={junit} tests/js/*.test.js", junit: true}
+  page:
+    prefix: PAGE
+    commands:
+      - {key: views, run: "node regression/page/run.mjs --junit {junit}", junit: true}
   device:
     prefix: DEV
     commands:
