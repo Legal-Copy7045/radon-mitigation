@@ -1,0 +1,6 @@
+MAN-0001: "reads vacuum against a manometer"
+MAN-0002: "low-vacuum alarm fires"
+MAN-0003: "sensor fault is reported"
+MAN-0004: "install from the web installer on a fresh board"
+MAN-0005: "device page shows the manometer and history"
+MAN-0006: "HA card renders"
