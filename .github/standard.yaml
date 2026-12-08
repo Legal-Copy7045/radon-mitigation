@@ -4,9 +4,10 @@ profile: public            # public | private (only CodeQL upload and nothing el
 weekly_slot: "Sun 03:47"   # STANDARD.md 1.6
 beyond: []               # more advanced than the baseline, kept on purpose: - {concept: "...", what: "..."}
 exceptions:
-  - rule: "2.3 firmware releases: signed builds, OTA manifest and web installer published by the release path"
+  - rule: "2.3 firmware releases: signed builds, OTA manifest and web installer"
     reason: >-
-      No firmware yet. The device is an ESPHome node that Home Assistant's ESPHome add-on builds and updates from
-      the released config; the release path will attach the compiled firmware once the first device config lands.
+      ESPHome firmware: Home Assistant's ESPHome Device Builder builds and updates the device over Wi-Fi from the
+      released config (password-protected OTA). The release attaches the compiled factory and OTA images with
+      SHA256SUMS; ESPHome has no image signing, and a web installer isn't needed for a single home device.
   - rule: "3.5 walkthrough"
     reason: "No user interface of its own: the readings and alerts appear in Home Assistant (profile.yaml ui: false)."

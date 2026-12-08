@@ -1,11 +1,16 @@
 # Feature -> the checks that cover it. match: regexes over "<stage>:<check key>".
 - feature: Firmware builds
   match: ['^device:esphome-compile$']
-- feature: Sub-slab vacuum reading
-  match: ['^unit:pytest:']
+- feature: Sub-slab vacuum reading in pascals
+  match: ['^unit:pytest:.*test_pressure_is_reported_in_pascals']
   manual: [reads vacuum against a manometer]
 - feature: Vacuum-lost alarm
-  match: ['^unit:pytest:']
+  match: ['^unit:pytest:.*test_vacuum_alarm_treats_weak_suction_as_a_problem']
   manual: [low-vacuum alarm fires]
+- feature: Sensor-fault detection
+  match: ['^device:esphome-compile$']
+  manual: [sensor fault is reported]
+- feature: Device security (encrypted API, OTA password, secrets)
+  match: ['^unit:pytest:.*test_(credentials_come_from_secrets|api_is_encrypted|example_secrets)']
 - feature: Repository hygiene (versions, privacy, dependencies)
   match: ['^ci:']

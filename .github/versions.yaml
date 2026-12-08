@@ -1,3 +1,2 @@
 # Every other place the version lives; check_versions.py checks each equals VERSION (STANDARD.md 2.1).
-# Once firmware exists: - {file: firmware/radon-fan-monitor.yaml, regex: 'project_version: "([^"]+)"'}
-[]
+- {file: firmware/radon-fan-monitor.yaml, regex: 'version: "([^"]+)"'}

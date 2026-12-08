@@ -93,19 +93,45 @@ jobs:
       - run: pip install -r requirements-firmware.txt
       - run: bash scripts/firmware_check.sh compile
 
+  # Build the firmware the release ships (release runs only), once.
+  firmware-release:
+    needs: changes
+    if: needs.changes.outputs.release == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: {persist-credentials: false}
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with: {python-version: "3.13"}
+      - run: pip install -r requirements-firmware.txt
+      - run: bash scripts/firmware_check.sh compile
+      - name: Collect the firmware files
+        run: |
+          v="$(tr -d '[:space:]' < VERSION)"; mkdir dist
+          b=firmware/.esphome/build/radon-fan-monitor/build
+          cp "$b/firmware.factory.bin" "dist/radon-fan-monitor-$v.factory.bin"
+          cp "$b/firmware.ota.bin" "dist/radon-fan-monitor-$v.ota.bin"
+          (cd dist && sha256sum *.bin > SHA256SUMS)
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with: {name: firmware, path: dist/, retention-days: 3}
+
   release:
-    needs: [changes, privacy-denylist]
+    needs: [changes, privacy-denylist, firmware-release]
     if: needs.changes.outputs.release == 'true'
     permissions:
       contents: write
     uses: Legal-Copy7045/project-standards/.github/workflows/release.yml@d2ada1f4745f195b30e8f7fd909f38f654f0a255 # v1.6.2
     with:
       title: "Radon fan monitor"
-      assets: ""
+      artifact: firmware
+      assets: |
+        dist/*.bin
+        dist/SHA256SUMS
 
   ci-result:
     if: always() && (github.event_name != 'pull_request' || !github.event.pull_request.draft)
-    needs: [changes, quick, privacy, privacy-denylist, secrets, firmware, release]
+    needs: [changes, quick, privacy, privacy-denylist, secrets, firmware, firmware-release, release]
     runs-on: ubuntu-latest
     timeout-minutes: 2
     steps:

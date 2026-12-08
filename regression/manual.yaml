@@ -5,3 +5,6 @@
 - key: low-vacuum alarm fires
   area: alarm
   steps: [Switch the radon fan off, Wait for the alarm delay, Home Assistant shows the vacuum-lost alert, Switch the fan back on and the alert clears]
+- key: sensor fault is reported
+  area: sensor
+  steps: [Unplug the sensor cable, After 30 s Home Assistant shows Pressure sensor fault and the LED blinks amber fast, Plug it back in and the fault clears]
