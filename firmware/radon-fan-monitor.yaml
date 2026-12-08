@@ -1,7 +1,7 @@
 # Radon fan monitor: reports the radon system's suction (sub-slab vacuum) to Home Assistant and says whether the fan
 # is really pulling it. ESP32-S3 + Sensirion SDP810-500Pa differential pressure sensor on I2C.
 #
-# Plumbing: the sensor's "+" port goes to a tap in the suction pipe (below the fan), the "-" port stays open to the
+# Plumbing: the sensor's High ("+") port goes to a tap in the suction pipe (below the fan), the Low ("-") port stays open to the
 # room. The reading is pipe pressure minus room pressure, so a working system reads NEGATIVE (e.g. -150 Pa).
 # Wiring and installation: docs/hardware.md. Secrets: copy secrets.example.yaml to secrets.yaml.
 
