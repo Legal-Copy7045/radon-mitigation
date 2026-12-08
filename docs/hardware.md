@@ -37,7 +37,11 @@ can be set in the `substitutions:` at the top of `firmware/radon-fan-monitor.yam
 
 - **High ("+") port**: tube to the tap in the suction pipe, **below the fan** (on the house side).
 - **Low ("-") port**: leave open to the room air (fit a short piece of tube pointing down to keep dust out).
-- Run the tube downhill to the sensor or add a small loop, so condensation can't run into the sensor.
+- **Mount the sensor above the tap**, so the tube slopes down from the sensor to the pipe: condensation from the damp
+  pipe air then drains back into the pipe instead of into the sensor.
+- If the pipe already has a U-tube manometer, don't drill a new hole: cut its tube a few cm from the pipe and fit a
+  1/8" barbed tee (outside the pipe), pipe side and manometer side on the straight barbs, the sensor's tube on the
+  side barb. The manometer should read the same afterwards; if it drops, a joint leaks.
 
 If the reading is positive with the fan running, the tubes are on the wrong ports: swap them.
 
