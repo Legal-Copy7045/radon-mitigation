@@ -30,5 +30,6 @@ an Easy-Read manometer. The red dashed line is the alarm threshold.
 
 Open `http://radon-fan-monitor.local/` (or the device's IP address) on your home network. It shows the same
 manometer and the last 7 days of five-minute averages, which the device keeps in memory: **they start again after a
-restart or power cut**. The page is read-only: it changes nothing on the device. The raw numbers are at
-`/history.json`.
+restart or power cut**. A gap in the chart is a time when the sensor gave no readings. The page changes no settings;
+in the released firmware its Firmware section can check for and install the published release, nothing else. The
+raw numbers are at `/history.json`.

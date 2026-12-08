@@ -19,8 +19,7 @@ All notable changes to this project. Newest first; format from [Keep a Changelog
   MD5 check. It has no network OTA port.
 - Manometer twin: a Home Assistant dashboard card (`radon-manometer-card`, installable from HACS) with the history
   from HA's recorder, and a read-only page served by the device itself with 7 days of five-minute averages
-  (`components/radon_history`, RAM only). The device's web server takes no firmware uploads except from its
-  own setup hotspot.
+  (`components/radon_history`, RAM only); a period with no readings shows as a gap.
 - Firmware split into `_core.yaml` (the device), `radon-fan-monitor.yaml` (your own build with secrets) and
   `radon-fan-monitor-factory.yaml` (the installer build).
 - Hardware guide (`docs/hardware.md`): parts, wiring (pinout checked against the Sensirion datasheet), plumbing,
@@ -29,3 +28,20 @@ All notable changes to this project. Newest first; format from [Keep a Changelog
   fails or the device goes offline.
 - Releases attach the compiled firmware (factory and OTA images), the dashboard card and SHA256SUMS.
 - ESPHome firmware check (`scripts/firmware_check.sh`) used by CI and the regression's device stage.
+
+### Security (from the full check before release)
+- The released firmware has no setup hotspot or upload page: an open hotspot would have let anyone in range upload
+  firmware. Wi-Fi is set over USB from the installer page.
+- The released firmware accepts a new API key only in the 30 minutes after each start (ESPHome `provisioning`).
+- The device page's Check and Install answer only requests addressed to the device's own IP or name (stops
+  DNS rebinding).
+- The installer page serves its own copy of ESP Web Tools, checked against a pinned hash, instead of loading it
+  from a CDN; the release build installs hash-locked Python packages (`requirements-firmware.in` compiled with
+  hashes).
+
+### Fixed (from the full check before release)
+- A sensor fault now makes Suction and Vacuum lost unknown instead of freezing their last values, and the 30 s
+  average restarts from new readings afterwards.
+- The device's history stores a gap for a period with no readings, so older points keep their real times; the
+  history buffer is shared with the web server under a lock.
+- "Suction beyond sensor range" now flags both ends of the range.

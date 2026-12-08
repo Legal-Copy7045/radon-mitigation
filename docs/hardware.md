@@ -50,9 +50,11 @@ If the reading is positive with the fan running, the tubes are on the wrong port
 **From the web installer (easiest):**
 1. Open the installer page (GitHub Pages for this repository: `https://legal-copy7045.github.io/radon-mitigation/`)
    in Chrome or Edge on a computer, plug the board in over USB-C and click *Connect and install*. Enter your Wi-Fi
-   details when asked.
-2. Home Assistant discovers the device: add it in the **ESPHome** integration. Home Assistant gives it its own API
-   encryption key. No ESPHome Device Builder is needed.
+   details when asked. The released firmware has no setup hotspot: to change Wi-Fi later, plug it in over USB and
+   run the installer again.
+2. Home Assistant discovers the device: add it in the **ESPHome** integration straight away. Home Assistant gives it
+   its own API encryption key. The device accepts a new key only for 30 minutes after it starts, so if you miss
+   that window, restart it (unplug it for a moment) and add it then. No ESPHome Device Builder is needed.
 3. Updates: when a new release is out, install it from the device's page (`http://radon-fan-monitor.local/` ->
    Firmware -> Install) or from Home Assistant (the device's **Firmware** update). The device downloads it from the
    project's GitHub Pages site and restarts into it; your Wi-Fi, encryption key and settings are kept.

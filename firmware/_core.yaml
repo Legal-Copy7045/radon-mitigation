@@ -36,7 +36,8 @@ external_components:
     components: [radon_history]
 
 # The device page: http://<device>/ shows a manometer twin and the last 7 days (RAM only: lost on restart).
-# Read-only; it changes nothing on the device. JSON for it at /history.json.
+# It changes no settings. JSON for it at /history.json. The released firmware adds Check for updates and Install,
+# which can only install the published release.
 radon_history:
   sensor_id: suction
   threshold_id: vacuum_threshold
@@ -99,9 +100,12 @@ sensor:
       - multiply: 100           # hPa -> Pa
     on_value:
       then:
-        - lambda: id(last_reading_ms) = millis();
+        - lambda: if (!std::isnan(x)) id(last_reading_ms) = millis();
 
-  - platform: copy              # what Home Assistant records: a 30 s average, published every 10 s
+  # What Home Assistant records: a 30 s average, published every 10 s. When the sensor stops answering, the interval
+  # below feeds NaN in its place, so old readings age out of the average and Suction goes unknown instead of
+  # repeating the last value; after a fault the average starts again from new readings only.
+  - platform: copy
     source_id: suction_raw
     id: suction
     name: Suction
@@ -131,7 +135,7 @@ binary_sensor:
     name: Vacuum lost
     device_class: problem
     lambda: |-
-      if (id(sensor_fault).state) return {};      // unknown while the sensor is faulty
+      if (id(sensor_fault).state) return {};      // unknown while the sensor is faulty (cleared by sensor_fault)
       const float pa = id(suction).state;
       if (std::isnan(pa)) return {};
       return pa > -id(vacuum_threshold).state;  // reads negative when working
@@ -147,13 +151,17 @@ binary_sensor:
     entity_category: diagnostic
     lambda: |-
       return id(last_reading_ms) == 0 ? millis() > 30000 : millis() - id(last_reading_ms) > 30000;
+    on_press:
+      # Drop the last alarm state and any pending alarm: the alarm is unknown until good readings come back.
+      - binary_sensor.invalidate_state: vacuum_low
 
-  # ON = the suction is beyond the sensor's +-500 Pa range: the reading is pinned and the real value is stronger.
+  # ON = the reading is beyond the sensor's +-500 Pa range at either end: it is pinned and the real value is larger
+  # (strong suction, or positive pressure from swapped tubes or a blocked exhaust).
   - platform: template
     id: over_range
     name: Suction beyond sensor range
     entity_category: diagnostic
-    lambda: return id(suction_raw).state < -490;
+    lambda: return std::fabs(id(suction_raw).state) > 490;
 
   - platform: status
     name: Status
@@ -169,6 +177,11 @@ light:
 
 # The LED: dim green when all is well; slow red blink for vacuum lost; fast amber blink for a sensor fault.
 interval:
+  # No reading for 2 s: feed NaN through the sensors (see Suction above).
+  - interval: 1s
+    then:
+      - lambda: |-
+          if (millis() - id(last_reading_ms) > 2000) id(suction_raw).publish_state(NAN);
   - interval: 250ms
     then:
       - lambda: |-

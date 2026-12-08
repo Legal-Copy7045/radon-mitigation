@@ -65,15 +65,36 @@ def test_released_firmware_has_no_secrets_and_updates_itself():
     assert c["radon_history"]["update_id"] == upd["id"]  # Check and Install on the device page
 
 
-def test_manifest_offers_the_ota_image_with_its_md5(tmp_path):
+def _fake_esp_web_tools() -> bytes:
+    import io
+    import tarfile
+    buf = io.BytesIO()
+    with tarfile.open(fileobj=buf, mode="w:gz") as tar:
+        for name, body in (("package/dist/web/install-button.js", b"// button"), ("package/dist/web/chunk.js", b"//"),
+                           ("package/README.md", b"not served")):
+            info = tarfile.TarInfo(name)
+            info.size = len(body)
+            tar.addfile(info, io.BytesIO(body))
+    return buf.getvalue()
+
+
+def _installer():
+    import importlib.util
+    spec = importlib.util.spec_from_file_location("build_installer", ROOT / "scripts/build_installer.py")
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    return mod
+
+
+def test_manifest_offers_the_ota_image_with_its_md5(tmp_path, monkeypatch):
     import hashlib
     import json
-    import subprocess
-    import sys
+    bi = _installer()
+    fake = _fake_esp_web_tools()
+    monkeypatch.setattr(bi, "ESP_WEB_TOOLS_SHA256", hashlib.sha256(fake).hexdigest())
     (tmp_path / "f.bin").write_bytes(b"factory")
     (tmp_path / "o.bin").write_bytes(b"ota")
-    subprocess.run([sys.executable, str(ROOT / "scripts/build_installer.py"), str(tmp_path / "f.bin"),
-                    str(tmp_path / "o.bin"), str(tmp_path / "site")], check=True, capture_output=True)
+    bi.main(str(tmp_path / "f.bin"), str(tmp_path / "o.bin"), str(tmp_path / "site"), esp_web_tools=fake)
     m = json.loads((tmp_path / "site/manifest.json").read_text())
     v = (ROOT / "VERSION").read_text().strip()
     assert m["version"] == v
@@ -85,8 +106,52 @@ def test_manifest_offers_the_ota_image_with_its_md5(tmp_path):
     assert (tmp_path / "site" / b["ota"]["path"]).read_bytes() == b"ota"
 
 
+def test_installer_serves_its_own_checked_copy_of_esp_web_tools(tmp_path):
+    import hashlib
+    import pytest
+    bi = _installer()
+    page = (ROOT / "web/installer/index.html").read_text()
+    assert '<script type="module" src="esp-web-tools/install-button.js">' in page
+    assert "unpkg.com" not in page and "://" not in page.split("<script", 1)[1].split(">", 1)[0]
+    fake = _fake_esp_web_tools()
+    assert bi.vendor_esp_web_tools(fake, tmp_path, hashlib.sha256(fake).hexdigest()) == 2
+    assert sorted(p.name for p in (tmp_path / "esp-web-tools").iterdir()) == ["chunk.js", "install-button.js"]
+    with pytest.raises(SystemExit):  # anything but the pinned tarball is refused
+        bi.vendor_esp_web_tools(fake, tmp_path / "other")
+    assert re.fullmatch(r"[0-9a-f]{64}", bi.ESP_WEB_TOOLS_SHA256)
+    assert f'current: "{bi.ESP_WEB_TOOLS_VERSION}"' in (ROOT / ".github/upstreams.yaml").read_text()
+
+
+def test_released_firmware_has_no_hotspot_and_a_bounded_key_window():
+    c = load("radon-fan-monitor-factory.yaml")
+    assert "captive_portal" not in c  # it would bring the /update upload page
+    assert not (c.get("wifi") or {}).get("ap")  # no open setup hotspot: Wi-Fi is set over USB (Improv)
+    assert "web_server" not in [o["platform"] for o in c["ota"]]
+    assert c["provisioning"]["timeout"] == "30min"  # the first client can set the API key only this long after start
+
+
+def test_sensor_fault_makes_suction_and_the_alarm_unknown():
+    core = load("_core.yaml")
+    raw = next(s for s in core["sensor"] if s.get("id") == "suction_raw")
+    assert "if (!std::isnan(x))" in raw["on_value"]["then"][0]["lambda"]  # NaN is not a reading
+    feeds = [i for i in core["interval"] if "publish_state(NAN)" in i["then"][0]["lambda"]]
+    assert feeds and feeds[0]["interval"] == "1s"  # old readings age out of the 30 s average
+    fault = next(b for b in core["binary_sensor"] if b.get("id") == "sensor_fault")
+    assert {"binary_sensor.invalidate_state": "vacuum_low"} in fault["on_press"]
+    over = next(b for b in core["binary_sensor"] if b.get("id") == "over_range")
+    assert "std::fabs" in over["lambda"]  # both ends of the +-500 Pa range
+
+
+def test_device_history_keeps_gaps_and_firmware_posts_need_the_device_address():
+    h = (ROOT / "components/radon_history/radon_history.h").read_text()
+    assert "int16_t point = GAP;" in h and '",null" : "null"' in h
+    assert h.count("std::lock_guard<std::mutex> lock(this->buf_mutex_);") == 2
+    assert "if (!this->addressed_to_device_(req))" in h
+
+
 def test_web_server_cannot_take_firmware_uploads():
-    # radon_history keeps the web server up on the home network; /update must stay limited to the setup hotspot.
+    # radon_history keeps the web server up on the home network; /update must stay limited to the setup hotspot
+    # (only the development build has one, with a password).
     assert 'cg.add_define("USE_WEBSERVER_OTA_DISABLED")' in (ROOT / "components/radon_history/__init__.py").read_text()
     assert "web_server:" not in (FW / "_core.yaml").read_text()
 

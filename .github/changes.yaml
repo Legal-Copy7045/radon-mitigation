@@ -5,6 +5,6 @@ shared: ['^\.github/workflows/', '^\.github/scripts/']                  # start 
 groups:
   # The firmware build: device configs, the radon_history component (with the generated device page), the web
   # sources it is generated from, and the scripts that build it.
-  firmware: ['^firmware/', '^components/', '^web/', '^homeassistant/www/', '^scripts/', '^requirements-firmware\.txt$']
+  firmware: ['^firmware/', '^components/', '^web/', '^homeassistant/www/', '^scripts/', '^requirements-firmware\.(in|txt)$']
   lockfiles: ['^requirements.*\.txt$']
 # A changed file that matches nothing above starts every group (safe default).

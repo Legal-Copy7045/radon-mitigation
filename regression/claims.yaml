@@ -7,18 +7,22 @@
   claim: >-
     The development build (radon-fan-monitor.yaml) encrypts the Home Assistant API and needs a password for OTA
     updates. The released firmware has no secrets (its API key is set by Home Assistant when the device is added),
-    has no network OTA port, and only installs the release named in the project's manifest, downloaded over HTTPS
-    with the certificate checked and its MD5 checked against the manifest.
+    has no network OTA port, no upload page and no setup hotspot (Wi-Fi is set over USB), accepts a new API key only
+    in the 30 minutes after each start, and only installs the release named in the project's manifest, downloaded
+    over HTTPS with the certificate checked and its MD5 checked against the manifest.
   where: [README.md, docs/hardware.md, web/installer/index.html]
   code: ["firmware/*.yaml"]
 - id: CLM-003
   claim: >-
     The device page changes nothing on the device except Check and Install (POST /firmware/check and
-    /firmware/install, cross-origin browser requests refused), which can only install the published release; the
-    web server never accepts firmware uploads except from its own setup hotspot (captive portal).
+    /firmware/install, answered only when addressed to the device's own IP or name, cross-origin browser requests
+    refused), which can only install the published release; the released firmware's web server never accepts
+    firmware uploads (the development build only from its password-protected setup hotspot).
   where: [README.md, docs/dashboard.md]
   code: ["components/radon_history/*", "firmware/_core.yaml"]
 - id: CLM-004
-  claim: The web installer only ever offers released firmware (published by the release path only).
+  claim: >-
+    The web installer only ever offers released firmware (published by the release path only), and serves its own
+    copy of ESP Web Tools checked against a pinned hash.
   where: [README.md, .github/standard.yaml]
   code: [".github/workflows/ci.yml", "scripts/build_installer.py", "web/installer/*"]
