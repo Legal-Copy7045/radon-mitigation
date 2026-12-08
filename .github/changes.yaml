@@ -1,0 +1,7 @@
+# Which slow CI groups a pull request starts (STANDARD.md 1.2). Regexes over changed paths.
+ignore: ['^docs/', '\.md$', '^regression/', '^\.claude/', '^LICENSE$', '^hardware/', '^tests/']
+shared: ['^\.github/workflows/', '^\.github/scripts/']                  # start every group
+groups:
+  firmware: ['^firmware/', '^scripts/firmware_check\.sh$', '^requirements-firmware\.txt$']
+  lockfiles: ['^requirements.*\.txt$']
+# A changed file that matches nothing above starts every group (safe default).

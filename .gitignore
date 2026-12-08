@@ -1,0 +1,8 @@
+__pycache__/
+*.pyc
+.pytest_cache/
+.venv/
+# ESPHome build output and secrets (never committed)
+.esphome/
+firmware/.esphome/
+secrets.yaml

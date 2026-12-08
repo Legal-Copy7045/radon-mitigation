@@ -1,0 +1,18 @@
+# Dependabot updates merge once this project's CI has passed (ci-result green on that exact commit), except new major
+# versions (STANDARD.md 1.5). Runs after CI finishes, in the default branch's context; never checks out PR code.
+# `workflows:` must name this project's CI workflow exactly.
+name: Dependabot auto-merge
+on:
+  workflow_run:
+    workflows: [CI]
+    types: [completed]
+permissions:
+  contents: read
+jobs:
+  automerge:
+    if: github.event.workflow_run.actor.login == 'dependabot[bot]'
+    permissions:
+      contents: write
+      pull-requests: write
+      checks: read
+    uses: Legal-Copy7045/project-standards/.github/workflows/dependabot-automerge.yml@d2ada1f4745f195b30e8f7fd909f38f654f0a255 # v1.6.2

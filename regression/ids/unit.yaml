@@ -1,0 +1,3 @@
+UNIT-0001: "pytest:tests.test_regression_profile::test_every_stage_has_a_prefix_and_unique_keys"
+UNIT-0002: "pytest:tests.test_regression_profile::test_path_patterns_compile"
+UNIT-0003: "pytest:tests.test_regression_profile::test_firmware_changes_start_the_firmware_build"

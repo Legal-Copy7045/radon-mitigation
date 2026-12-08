@@ -1,0 +1,4 @@
+# Versions Dependabot doesn't track (STANDARD.md 5): the weekly maintenance session checks each for a newer release.
+# source: pypi:<name> | npm:<name> | github:<owner>/<repo> (release tags) | docker:<image>
+# ESPHome is pinned in requirements-firmware.txt and Python in the workflows' setup-python steps.
+- {name: Python (CI), current: "3.13", source: "github:python/cpython", where: ".github/workflows/ci.yml (python-version)"}

@@ -1,0 +1,28 @@
+#!/usr/bin/env bash
+# Validate (default) or compile every ESPHome device config in firmware/ (files named *.yaml, not secrets.yaml or
+# files starting with "_", which are shared packages). Used by CI's firmware job and the regression's device stage.
+#   bash scripts/firmware_check.sh [config|compile]
+# A placeholder secrets.yaml with made-up values is created when none exists, so CI never needs real secrets.
+set -euo pipefail
+mode="${1:-config}"
+cd "$(dirname "$0")/../firmware"
+shopt -s nullglob
+configs=()
+for f in *.yaml; do
+  case "$f" in secrets.yaml | _*) ;; *) configs+=("$f") ;; esac
+done
+if [ ${#configs[@]} -eq 0 ]; then
+  echo "No device configs in firmware/ yet."
+  exit 0
+fi
+command -v esphome >/dev/null || { echo "esphome is not installed: pip install -r requirements-firmware.txt"; exit 1; }
+made_secrets=0
+if [ ! -f secrets.yaml ]; then
+  cp secrets.example.yaml secrets.yaml
+  made_secrets=1
+fi
+trap '[ "$made_secrets" = 1 ] && rm -f secrets.yaml' EXIT
+for f in "${configs[@]}"; do
+  echo "== esphome $mode $f"
+  esphome "$mode" "$f"
+done

@@ -1,0 +1,11 @@
+# Feature -> the checks that cover it. match: regexes over "<stage>:<check key>".
+- feature: Firmware builds
+  match: ['^device:esphome-compile$']
+- feature: Sub-slab vacuum reading
+  match: ['^unit:pytest:']
+  manual: [reads vacuum against a manometer]
+- feature: Vacuum-lost alarm
+  match: ['^unit:pytest:']
+  manual: [low-vacuum alarm fires]
+- feature: Repository hygiene (versions, privacy, dependencies)
+  match: ['^ci:']

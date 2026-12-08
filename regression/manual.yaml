@@ -1,0 +1,7 @@
+# What only a person can check. Record results: python3 regression/run.py manual <key> pass|fail --note "..."
+- key: reads vacuum against a manometer
+  area: sensor
+  steps: [With the fan running, read the U-tube manometer on the suction pipe, Compare with the device's reading in Home Assistant, They agree within 5 Pa]
+- key: low-vacuum alarm fires
+  area: alarm
+  steps: [Switch the radon fan off, Wait for the alarm delay, Home Assistant shows the vacuum-lost alert, Switch the fan back on and the alert clears]

@@ -1,0 +1,12 @@
+# The project standard this repository follows (github.com/Legal-Copy7045/project-standards).
+standard: 1.6.2
+profile: public            # public | private (only CodeQL upload and nothing else differs)
+weekly_slot: "Sun 03:47"   # STANDARD.md 1.6
+beyond: []               # more advanced than the baseline, kept on purpose: - {concept: "...", what: "..."}
+exceptions:
+  - rule: "2.3 firmware releases: signed builds, OTA manifest and web installer published by the release path"
+    reason: >-
+      No firmware yet. The device is an ESPHome node that Home Assistant's ESPHome add-on builds and updates from
+      the released config; the release path will attach the compiled firmware once the first device config lands.
+  - rule: "3.5 walkthrough"
+    reason: "No user interface of its own: the readings and alerts appear in Home Assistant (profile.yaml ui: false)."

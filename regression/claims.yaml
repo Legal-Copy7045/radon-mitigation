@@ -1,0 +1,9 @@
+# Every security and privacy claim the project makes (standard section 3.4). code: globs of the files that keep it.
+- id: CLM-001
+  claim: No real Wi-Fi credentials, API keys or OTA passwords are committed; device configs read them from a git-ignored secrets.yaml.
+  where: [README.md]
+  code: [".gitignore", "firmware/*.yaml", "scripts/firmware_check.sh"]
+- id: CLM-002
+  claim: The device's Home Assistant API connection is encrypted and its OTA updates need a password.
+  where: [README.md]
+  code: ["firmware/*.yaml"]

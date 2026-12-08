@@ -1,0 +1,2 @@
+# The ESPHome release the firmware is built with (Dependabot keeps it current; the firmware CI job installs it).
+esphome==2026.11.2
