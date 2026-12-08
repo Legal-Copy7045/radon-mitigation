@@ -1,0 +1,19 @@
+# What only a person can check. Record results: python3 regression/run.py manual <key> pass|fail --note "..."
+- key: reads vacuum against a manometer
+  area: sensor
+  steps: [With the fan running, read the U-tube manometer on the suction pipe, Compare with the device's reading in Home Assistant, They agree within 5 Pa]
+- key: low-vacuum alarm fires
+  area: alarm
+  steps: [Switch the radon fan off, Wait for the alarm delay, Home Assistant shows the vacuum-lost alert, Switch the fan back on and the alert clears]
+- key: sensor fault is reported
+  area: sensor
+  steps: [Unplug the sensor cable, After 30 s Home Assistant shows Pressure sensor fault and the LED blinks amber fast, Plug it back in and the fault clears]
+- key: install from the web installer on a fresh board
+  area: installer
+  steps: [Open the installer page in Chrome, Connect and install on a blank ESP32-S3, Enter Wi-Fi, Add it in Home Assistant's ESPHome integration, Home Assistant shows the entities and the Firmware update]
+- key: device page shows the manometer and history
+  area: device page
+  steps: [Open http://radon-fan-monitor.local/, The manometer shows the current suction, After 15 minutes the chart shows points, Toggle 24 hours / 7 days]
+- key: HA card renders
+  area: dashboard
+  steps: [Install the card from HACS, Add it to a dashboard, The manometer matches the Suction entity, The history and the alarm line show]

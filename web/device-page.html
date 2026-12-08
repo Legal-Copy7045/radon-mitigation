@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Radon fan monitor</title>
+<style>
+  body { font-family: system-ui, sans-serif; margin: 0; padding: 16px; background: #f5f5f5; color: #222; }
+  main { max-width: 860px; margin: 0 auto; display: grid; gap: 16px; grid-template-columns: 240px 1fr; }
+  section { background: #fff; border-radius: 8px; padding: 12px; box-shadow: 0 1px 3px rgba(0,0,0,.12); }
+  h1 { font-size: 20px; margin: 0 0 12px; max-width: 860px; margin-left: auto; margin-right: auto; }
+  h2 { font-size: 15px; margin: 0 0 8px; }
+  .note { font-size: 12px; color: #666; }
+  .range button { font: inherit; padding: 6px 12px; margin-right: 6px; border: 1px solid #bbb; border-radius: 4px; background: #fff; min-height: 44px; }
+  .range button[aria-pressed="true"] { background: #1e40af; color: #fff; border-color: #1e40af; }
+  #fw { grid-column: 1 / -1; display: none; }
+  #fw button { font: inherit; padding: 6px 14px; margin-right: 8px; min-height: 44px; border-radius: 4px; border: 1px solid #1e40af; background: #fff; color: #1e40af; }
+  #fw button.primary { background: #1e40af; color: #fff; }
+  #fw button:disabled { opacity: .5; }
+  @media (max-width: 640px) { main { grid-template-columns: 1fr; } #twin { max-width: 240px; margin: 0 auto; } }
+</style>
+</head>
+<body>
+<h1>Radon fan monitor</h1>
+<main>
+  <section><h2>Now</h2><div id="twin"></div><p id="status" class="note"></p></section>
+  <section>
+    <h2>History</h2>
+    <div class="range"><button data-h="24" aria-pressed="true">24 hours</button><button data-h="168" aria-pressed="false">7 days</button></div>
+    <div id="chart"></div>
+    <p class="note">Five-minute averages kept on the device for 7 days; they start again after a restart or power cut.
+      Home Assistant keeps the long-term history.</p>
+  </section>
+  <section id="fw">
+    <h2>Firmware</h2>
+    <p id="fw-text"></p>
+    <button id="fw-check">Check for updates</button><button id="fw-install" class="primary" hidden>Install</button>
+    <p class="note">Installs only the released firmware published for this device. The device restarts when it's done;
+      the same update also shows in Home Assistant.</p>
+  </section>
+</main>
+<script>
+/*__MANOMETER_JS__*/
+(function () {
+  var hours = 24, last = null;
+  function render() {
+    if (!last) return;
+    document.getElementById("twin").innerHTML = RadonManometer.manometerSvg(last.now === null ? NaN : last.now, { threshold: last.threshold });
+    document.getElementById("chart").innerHTML = RadonManometer.chartSvg(RadonManometer.devicePoints(last), { threshold: last.threshold, hours: hours,
+      width: Math.max(300, Math.round(document.getElementById("chart").clientWidth)), height: 240 });
+  }
+  function load() {
+    fetch("/history.json", { cache: "no-store" }).then(function (r) { return r.json(); }).then(function (h) {
+      last = h;
+      document.getElementById("status").textContent = "Updated " + new Date().toLocaleTimeString();
+      render();
+    }).catch(function () { document.getElementById("status").textContent = "Can't reach the device"; });
+  }
+  Array.prototype.forEach.call(document.querySelectorAll(".range button"), function (b) {
+    b.addEventListener("click", function () {
+      hours = +b.getAttribute("data-h");
+      Array.prototype.forEach.call(document.querySelectorAll(".range button"), function (o) { o.setAttribute("aria-pressed", o === b ? "true" : "false"); });
+      render();
+    });
+  });
+  window.addEventListener("resize", render);
+  var fw = null;
+  function fwRender() {
+    var box = document.getElementById("fw"), text = document.getElementById("fw-text");
+    var inst = document.getElementById("fw-install"), chk = document.getElementById("fw-check");
+    box.style.display = "block";
+    var cur = fw.current || "?";
+    inst.hidden = fw.state !== "available";
+    chk.disabled = fw.state === "installing";
+    if (fw.state === "available") {
+      inst.textContent = "Install " + fw.latest;
+      text.textContent = "Version " + cur + ". Version " + fw.latest + " is available" + (fw.summary ? ": " + fw.summary : ".");
+    } else if (fw.state === "installing") {
+      text.textContent = "Installing " + (fw.latest || "") + (fw.progress >= 0 ? " (" + fw.progress + "%)" : "") +
+        ". Don't unplug it: the device restarts when it's done.";
+    } else if (fw.state === "current") {
+      text.textContent = "Version " + cur + ": up to date.";
+    } else {
+      text.textContent = "Version " + cur + ". Not checked yet.";
+    }
+  }
+  function fwLoad() {
+    fetch("/firmware.json", { cache: "no-store" }).then(function (r) {
+      if (!r.ok) throw 0;
+      return r.json();
+    }).then(function (j) {
+      var was = fw;
+      fw = j;
+      fwRender();
+      if (was && was.state === "installing" && j.state !== "installing") location.reload();
+    }).catch(function () {
+      if (fw && fw.state === "installing") document.getElementById("fw-text").textContent = "Restarting into the new firmware...";
+    });
+  }
+  function fwPost(path) { return fetch(path, { method: "POST" }).then(function () { setTimeout(fwLoad, 1500); }); }
+  document.getElementById("fw-check").addEventListener("click", function () {
+    document.getElementById("fw-text").textContent = "Checking...";
+    fwPost("/firmware/check");
+  });
+  document.getElementById("fw-install").addEventListener("click", function () {
+    if (!confirm("Install firmware " + fw.latest + "? The device restarts when it's done.")) return;
+    fw.state = "installing";
+    fwRender();
+    fwPost("/firmware/install");
+  });
+  load();
+  fwLoad();
+  setInterval(load, 10000);
+  setInterval(function () { fwLoad(); }, 5000);
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,43 @@
+# The released firmware: what the web installer puts on the board and what the device updates itself to. Published
+# to GitHub Pages by the release path only. No secrets and no ESPHome Device Builder needed:
+#  - Wi-Fi is set from the installer page over USB (Improv) only. There is no setup hotspot: an open hotspot would
+#    let anyone in range upload firmware while it is up. To change Wi-Fi, plug it into USB and run the installer;
+#  - Home Assistant sets the API encryption key when you add the device in its ESPHome integration. Until a key is
+#    set, the first client to connect could set one, so that window closes 30 minutes after each start
+#    (provisioning below); restart the device to add it later;
+#  - updates: the device checks the project's manifest every 6 hours and installs a newer release when you press
+#    Install on its own page (http://radon-fan-monitor.local/) or in Home Assistant. It downloads the firmware over
+#    HTTPS with the certificate checked, and checks it against the manifest's MD5 before switching to it.
+#    Nothing can push other firmware to it over the network: there is no ESPHome OTA port, no upload page and no
+#    hotspot.
+
+packages:
+  core: !include _core.yaml
+
+improv_serial:
+
+api:
+  encryption: {}
+
+provisioning:
+  timeout: 30min
+
+http_request:
+  verify_ssl: true
+  timeout: 30s
+
+ota:
+  - platform: http_request
+    id: ota_released
+
+update:
+  - platform: http_request
+    id: firmware_update
+    name: Firmware
+    source: https://legal-copy7045.github.io/radon-mitigation/manifest.json
+    update_interval: 6h
+
+radon_history:
+  update_id: firmware_update
+
+wifi:

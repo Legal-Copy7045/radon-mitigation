@@ -1,0 +1,41 @@
+# The project's regression profile (standard section 3.1). The global /regression, /walkthrough and /full-check
+# skills read this file; nothing project-specific lives in the skills.
+name: Radon fan monitor
+type: firmware              # ha-integration | firmware | ha-app | server | magicmirror | worker | library
+ui: false                   # single read-only views, no menus or roles: no walkthrough (the page stage checks them)
+report_tz: Europe/London
+version_file: VERSION
+security_tools: "pip-audit -r requirements-dev.txt, pip-audit -r requirements-firmware.txt, esphome config (firmware/)"
+roles: []
+
+stages:                     # standard names: ci, unit, page, device, live, manual (+ walkthrough); extras allowed
+  ci:
+    prefix: CI
+    commands:
+      - {key: versions, run: "python3 .github/scripts/check_versions.py"}
+      - {key: privacy, run: "python3 .github/scripts/privacy_guard.py"}
+      - {key: pip-audit, run: "python3 scripts/audit_deps.py requirements-dev.txt requirements-firmware.txt", skip_exit: 127}
+  unit:
+    prefix: UNIT
+    commands:
+      - {key: pytest, run: "python3 -m pytest -q -p no:cacheprovider tests --junitxml={junit}", junit: true}
+      - {key: node, run: "node --test --test-reporter=junit --test-reporter-destination={junit} tests/js/*.test.js", junit: true}
+  page:
+    prefix: PAGE
+    commands:
+      - {key: views, run: "node regression/page/run.mjs --junit {junit}", junit: true}
+  device:
+    prefix: DEV
+    commands:
+      - {key: esphome-compile, run: "bash scripts/firmware_check.sh compile", timeout: 1800}
+  manual:
+    prefix: MAN
+
+# A release touching any of these (regexes over changed paths) needs a full check first (STANDARD.md 3.7):
+# the device's network and update security, alarm logic, deployment and CI. Never layout, docs or tests.
+material_paths: ['secret', '^regression/accepted\.yaml$', '^firmware/.*\.yaml$', '^components/', '^scripts/', '^web/installer/', '^\.github/workflows/', '^\.github/scripts/']
+
+reviewers:                  # one or two lines each: where this project's risk lives
+  bugs: "Risky paths: the pressure reading and its sign/units, the low-vacuum alarm and its debounce, sensor-fault handling."
+  claims: "Claims are in README.md and docs/ (see claims.yaml): encrypted HA API, OTA password, no secrets in the repo."
+  exposure: "Device surface: ESPHome API, OTA (released firmware: pull-only from the Pages manifest, no OTA port; dev build: password), fallback hotspot, the radon_history web server (read-only plus POST /firmware/check and /firmware/install; /update only via captive portal), Pages installer; plus .github/workflows."

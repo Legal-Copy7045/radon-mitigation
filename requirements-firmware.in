@@ -1,0 +1,3 @@
+# The ESPHome release the firmware is built with. Dependabot keeps it current and recompiles
+# requirements-firmware.txt, the hash-locked list the release build installs (pip-compile --generate-hashes).
+esphome==2026.11.2

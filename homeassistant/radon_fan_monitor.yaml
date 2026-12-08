@@ -1,0 +1,28 @@
+# Home Assistant package: a phone notification when the radon system's vacuum is lost or the sensor fails.
+# Put it in config/packages/ (with `homeassistant: packages: !include_dir_named packages` in configuration.yaml)
+# and change notify.notify to your own notify service. Entity ids match the device name "radon-fan-monitor".
+automation:
+  - id: radon_fan_vacuum_lost
+    alias: Radon fan - vacuum lost
+    mode: single
+    triggers:
+      - trigger: state
+        entity_id: binary_sensor.radon_fan_monitor_vacuum_lost
+        to: "on"
+      - trigger: state
+        entity_id: binary_sensor.radon_fan_monitor_pressure_sensor_fault
+        to: "on"
+        for: "00:05:00"
+      - trigger: state
+        entity_id: binary_sensor.radon_fan_monitor_status
+        to: "off"
+        for: "00:30:00"
+    actions:
+      - action: notify.notify
+        data:
+          title: Radon system needs attention
+          message: >-
+            {% if trigger.entity_id.endswith('vacuum_lost') %}The radon fan isn't holding suction
+            (now {{ states('sensor.radon_fan_monitor_suction') }} Pa). Check the fan and its breaker.
+            {% elif trigger.entity_id.endswith('sensor_fault') %}The radon monitor's pressure sensor has stopped reading.
+            {% else %}The radon monitor has been offline for 30 minutes.{% endif %}

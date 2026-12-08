@@ -1,0 +1,150 @@
+// Shared drawing code for the radon manometer twin: unit conversions, U-tube levels, the manometer SVG and the
+// history chart. Built into the Home Assistant card and the device page by scripts/build_web.py; tested by
+// tests/js/manometer.test.js. Plain script (no modules), so it can be concatenated into both.
+var RadonManometer = (function () {
+  "use strict";
+
+  var PA_PER_INWC = 249.0889; // 1 inch of water column, in pascals
+  var SCALE_MAX_IN = 4.5;     // an Easy-Read style radon manometer: 0 - 4.5" WC, 0.1" per division
+
+  function paToInWc(pa) { return pa / PA_PER_INWC; }
+  function inWcToPa(inches) { return inches * PA_PER_INWC; }
+
+  // The liquid in the U-tube for a reading in Pa (negative = suction, as the sensor reports a working system).
+  // On an Easy-Read (compensated) scale the pipe-side column is read directly: it rises by half the difference and
+  // the room-side column drops by the other half, and the scale is printed so the pipe side shows the whole value.
+  function levels(pa, max) {
+    max = max || SCALE_MAX_IN;
+    if (typeof pa !== "number" || !isFinite(pa)) {
+      return { valid: false, inches: 0, shown: 0, pipeRise: 0, roomDrop: 0, overRange: false, reversed: false };
+    }
+    var suction = -paToInWc(pa);
+    var reversed = suction < 0;
+    var shown = Math.min(Math.max(suction, 0), max);
+    return {
+      valid: true,
+      inches: suction,
+      shown: shown,
+      pipeRise: shown / 2,
+      roomDrop: shown / 2,
+      overRange: suction > max,
+      reversed: reversed,
+    };
+  }
+
+  function fmt(v, digits) { return (Math.round(v * Math.pow(10, digits)) / Math.pow(10, digits)).toFixed(digits); }
+
+  // The manometer as an SVG string. opts: {threshold: Pa (positive number, alarm when suction is weaker)}
+  function manometerSvg(pa, opts) {
+    opts = opts || {};
+    var lv = levels(pa);
+    var W = 220, H = 490;
+    var tubeL = 70, tubeR = 150, tubeW = 16;
+    // The scale is compensated: its marks are at half the real spacing, so the pipe-side column reads the whole
+    // difference while each column physically moves half of it. Drawn: both columns move halfPerIn px per scale inch.
+    var zeroY = 200, halfPerIn = 34;
+    var top = 40, bottom = 430;
+    var pipeY = zeroY - lv.shown * halfPerIn;
+    var roomY = zeroY + lv.shown * halfPerIn;
+    var s = [];
+    s.push('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="Manometer">');
+    // board
+    s.push('<rect x="88" y="' + (top - 10) + '" width="44" height="' + (zeroY - top + 30) + '" rx="3" fill="#fafafa" stroke="#bbb"/>');
+    // scale ticks
+    for (var i = 0; i <= SCALE_MAX_IN * 10 + 0.001; i++) {
+      var y = zeroY - (i / 10) * halfPerIn;
+      if (y < top) break;
+      var major = i % 10 === 0, mid = i % 5 === 0;
+      var len = major ? 12 : (mid ? 9 : 6);
+      s.push('<line x1="92" x2="' + (92 + len) + '" y1="' + y + '" y2="' + y + '" stroke="#222" stroke-width="' + (major ? 2 : 1) + '"/>');
+      s.push('<line x1="' + (128 - len) + '" x2="128" y1="' + y + '" y2="' + y + '" stroke="#222" stroke-width="' + (major ? 2 : 1) + '"/>');
+      if (major) s.push('<text x="110" y="' + (y + 4) + '" font-size="12" text-anchor="middle" font-family="sans-serif">' + (i / 10) + '</text>');
+    }
+    s.push('<text x="110" y="' + (top - 16) + '" font-size="10" text-anchor="middle" font-family="sans-serif">.1&quot; WC/DIV</text>');
+    // threshold mark
+    if (typeof opts.threshold === "number" && isFinite(opts.threshold) && opts.threshold > 0) {
+      var ty = zeroY - Math.min(paToInWc(opts.threshold), SCALE_MAX_IN) * halfPerIn;
+      s.push('<line x1="40" x2="180" y1="' + ty + '" y2="' + ty + '" stroke="#d32f2f" stroke-dasharray="5 4" stroke-width="1.5"/>');
+      s.push('<text x="182" y="' + (ty + 4) + '" font-size="10" fill="#d32f2f" font-family="sans-serif">alarm</text>');
+    }
+    // glass tubes
+    var bend = bottom - 30;
+    s.push('<path d="M' + tubeL + ' ' + top + ' V' + bend + ' A' + ((tubeR - tubeL) / 2) + ' ' + ((tubeR - tubeL) / 2) + ' 0 0 0 ' + tubeR + ' ' + bend + ' V' + top +
+      '" fill="none" stroke="#cfd8dc" stroke-width="' + (tubeW + 4) + '" stroke-linecap="round"/>');
+    // liquid: from each column's level down round the bend
+    var liquid = lv.valid ? '#1e40af' : '#90a4ae';
+    s.push('<path class="liquid" d="M' + tubeL + ' ' + pipeY + ' V' + bend + ' A' + ((tubeR - tubeL) / 2) + ' ' + ((tubeR - tubeL) / 2) + ' 0 0 0 ' + tubeR + ' ' + bend + ' V' + roomY +
+      '" fill="none" stroke="' + liquid + '" stroke-width="' + tubeW + '"/>');
+    // labels
+    s.push('<text x="' + tubeL + '" y="' + (top - 16) + '" font-size="10" text-anchor="middle" font-family="sans-serif">pipe</text>');
+    s.push('<text x="' + tubeR + '" y="' + (top - 16) + '" font-size="10" text-anchor="middle" font-family="sans-serif">room</text>');
+    var readout = lv.valid ? (fmt(pa, 1) + ' Pa  ·  ' + fmt(lv.inches, 2) + '&quot; WC') : 'no reading';
+    s.push('<text x="110" y="' + (H - 6) + '" font-size="14" text-anchor="middle" font-family="sans-serif" font-weight="bold">' + readout + '</text>');
+    if (lv.overRange) s.push('<text x="110" y="' + (top + 10) + '" font-size="11" fill="#d32f2f" text-anchor="middle" font-family="sans-serif">beyond scale</text>');
+    if (lv.reversed) s.push('<text x="110" y="' + (zeroY + 40) + '" font-size="11" fill="#d32f2f" text-anchor="middle" font-family="sans-serif">reads positive: tubes swapped?</text>');
+    s.push('</svg>');
+    return s.join("");
+  }
+
+  // points: [{t: ms since epoch, pa: number|null}], oldest first. opts: {threshold: Pa, hours, width, height, now}
+  function chartSvg(points, opts) {
+    opts = opts || {};
+    var W = opts.width || 600, H = opts.height || 220;
+    var padL = 46, padR = 10, padT = 10, padB = 24;
+    var now = opts.now || Date.now();
+    var span = (opts.hours || 24) * 3600 * 1000;
+    var t0 = now - span;
+    var vals = points.filter(function (p) { return p.pa !== null && isFinite(p.pa) && p.t >= t0; });
+    var minPa = 0, maxPa = 0;
+    vals.forEach(function (p) { if (p.pa < minPa) minPa = p.pa; if (p.pa > maxPa) maxPa = p.pa; });
+    if (opts.threshold) minPa = Math.min(minPa, -opts.threshold * 1.5);
+    minPa = Math.floor((minPa - 10) / 50) * 50;
+    maxPa = Math.max(10, Math.ceil(maxPa / 50) * 50);
+    function x(t) { return padL + (t - t0) / span * (W - padL - padR); }
+    function y(v) { return padT + (maxPa - v) / (maxPa - minPa) * (H - padT - padB); }
+    var s = [];
+    s.push('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="Suction history">');
+    var step = (maxPa - minPa) > 400 ? 100 : 50;
+    for (var v = minPa; v <= maxPa; v += step) {
+      s.push('<line x1="' + padL + '" x2="' + (W - padR) + '" y1="' + y(v) + '" y2="' + y(v) + '" stroke="#e0e0e0"/>');
+      s.push('<text x="' + (padL - 4) + '" y="' + (y(v) + 4) + '" font-size="10" text-anchor="end" font-family="sans-serif">' + v + '</text>');
+    }
+    s.push('<text x="4" y="' + (padT + 8) + '" font-size="10" font-family="sans-serif">Pa</text>');
+    var hours = opts.hours || 24, tickH = hours <= 24 ? 6 : 24;
+    for (var h = 0; h <= hours; h += tickH) {
+      var tx = x(t0 + h * 3600 * 1000);
+      var label = h === hours ? 'now' : '-' + (hours - h) + 'h';
+      s.push('<text x="' + tx + '" y="' + (H - 6) + '" font-size="10" text-anchor="middle" font-family="sans-serif">' + label + '</text>');
+    }
+    if (opts.threshold) {
+      s.push('<line x1="' + padL + '" x2="' + (W - padR) + '" y1="' + y(-opts.threshold) + '" y2="' + y(-opts.threshold) +
+        '" stroke="#d32f2f" stroke-dasharray="5 4"/>');
+    }
+    // the line, broken at gaps (null values or more than 3 intervals apart)
+    var seg = [], prev = null, gap = opts.gapMs || 20 * 60 * 1000;
+    function flush() { if (seg.length > 1) s.push('<polyline fill="none" stroke="#1e40af" stroke-width="1.8" points="' + seg.join(" ") + '"/>'); seg = []; }
+    points.forEach(function (p) {
+      if (p.t < t0) return;
+      if (p.pa === null || !isFinite(p.pa)) { flush(); prev = null; return; }
+      if (prev !== null && p.t - prev > gap) flush();
+      seg.push(fmt(x(p.t), 1) + ',' + fmt(y(p.pa), 1));
+      prev = p.t;
+    });
+    flush();
+    if (!vals.length) s.push('<text x="' + (W / 2) + '" y="' + (H / 2) + '" font-size="13" text-anchor="middle" font-family="sans-serif" fill="#777">no history yet</text>');
+    s.push('</svg>');
+    return s.join("");
+  }
+
+  // /history.json from the device -> chart points
+  function devicePoints(h, now) {
+    now = now || Date.now();
+    var n = h.pa.length, out = [];
+    for (var i = 0; i < n; i++) out.push({ t: now - h.age_s * 1000 - (n - 1 - i) * h.interval_s * 1000, pa: h.pa[i] });
+    return out;
+  }
+
+  return { PA_PER_INWC: PA_PER_INWC, SCALE_MAX_IN: SCALE_MAX_IN, paToInWc: paToInWc, inWcToPa: inWcToPa,
+    levels: levels, manometerSvg: manometerSvg, chartSvg: chartSvg, devicePoints: devicePoints };
+})();
+if (typeof module !== "undefined" && module.exports) module.exports = RadonManometer;

@@ -1,0 +1,202 @@
+# Radon fan monitor: the device itself, shared by every build (radon-fan-monitor.yaml: your own config with your
+# secrets; radon-fan-monitor-factory.yaml: the released firmware the web installer and updates deliver). ESP32-S3 + Sensirion SDP810-500Pa on I2C.
+#
+# Plumbing: the sensor's High ("+") port goes to a tap in the suction pipe (below the fan), the Low ("-") port stays
+# open to the room. The reading is pipe pressure minus room pressure, so a working system reads NEGATIVE.
+# Wiring and installation: docs/hardware.md.
+
+substitutions:
+  name: radon-fan-monitor
+  friendly_name: Radon fan monitor
+  i2c_sda: GPIO8
+  i2c_scl: GPIO9
+  status_led: GPIO48            # the DevKitC-1's RGB LED (WS2812): GPIO48 on board v1.0, GPIO38 on v1.1
+  # Where the radon_history component comes from (this repository's components/ folder; scripts/firmware_check.sh
+  # and CI pass the absolute path).
+  radon_components: ../components
+
+esphome:
+  name: ${name}
+  friendly_name: ${friendly_name}
+  min_version: 2026.11.0
+  project:
+    name: legal-copy7045.radon-fan-monitor
+    version: "0.1.0"
+
+esp32:
+  board: esp32-s3-devkitc-1
+  framework:
+    type: esp-idf
+
+logger:
+  level: INFO
+
+external_components:
+  - source: ${radon_components}
+    components: [radon_history]
+
+# The device page: http://<device>/ shows a manometer twin and the last 7 days (RAM only: lost on restart).
+# It changes no settings. JSON for it at /history.json. The released firmware adds Check for updates and Install,
+# which can only install the published release.
+radon_history:
+  sensor_id: suction
+  threshold_id: vacuum_threshold
+  interval: 300s
+  points: 2016
+
+i2c:
+  sda: ${i2c_sda}
+  scl: ${i2c_scl}
+  frequency: 100kHz
+
+globals:
+  - id: last_reading_ms         # when the sensor last gave a valid reading
+    type: uint32_t
+    restore_value: false
+    initial_value: "0"
+
+number:
+  # Alarm threshold: the suction must be at least this strong (more negative than -threshold).
+  # Set it to about half of what your system reads on a normal day.
+  - platform: template
+    id: vacuum_threshold
+    name: Vacuum alarm threshold
+    icon: mdi:gauge-low
+    unit_of_measurement: Pa
+    device_class: pressure
+    entity_category: config
+    mode: box
+    min_value: 5
+    max_value: 400
+    step: 1
+    initial_value: 50
+    optimistic: true
+    restore_value: true
+  # How long the suction may stay too weak before the alarm (rides through gusts and door slams).
+  - platform: template
+    id: alarm_delay_min
+    name: Vacuum alarm delay
+    icon: mdi:timer-sand
+    unit_of_measurement: min
+    entity_category: config
+    mode: box
+    min_value: 1
+    max_value: 60
+    step: 1
+    initial_value: 5
+    optimistic: true
+    restore_value: true
+
+sensor:
+  - platform: sdp3x             # covers the SDP8xx series too; publishes hPa
+    id: suction_raw
+    name: Suction (raw)
+    internal: true
+    address: 0x25               # SDP810/SDP800 address (SDP3x parts use 0x21)
+    update_interval: 1s
+    unit_of_measurement: Pa
+    accuracy_decimals: 1
+    filters:
+      - multiply: 100           # hPa -> Pa
+    on_value:
+      then:
+        - lambda: if (!std::isnan(x)) id(last_reading_ms) = millis();
+
+  # What Home Assistant records: a 30 s average, published every 10 s. When the sensor stops answering, the interval
+  # below feeds NaN in its place, so old readings age out of the average and Suction goes unknown instead of
+  # repeating the last value; after a fault the average starts again from new readings only.
+  - platform: copy
+    source_id: suction_raw
+    id: suction
+    name: Suction
+    icon: mdi:fan-chevron-down
+    unit_of_measurement: Pa
+    device_class: pressure
+    state_class: measurement
+    accuracy_decimals: 1
+    filters:
+      - sliding_window_moving_average:
+          window_size: 30
+          send_every: 10
+
+  - platform: wifi_signal
+    name: Wi-Fi signal
+    entity_category: diagnostic
+    update_interval: 60s
+
+  - platform: uptime
+    name: Uptime
+    entity_category: diagnostic
+
+binary_sensor:
+  # ON = problem: the suction has been weaker than the threshold for the alarm delay (fan off, failed, or a leak).
+  - platform: template
+    id: vacuum_low
+    name: Vacuum lost
+    device_class: problem
+    lambda: |-
+      if (id(sensor_fault).state) return {};      // unknown while the sensor is faulty (cleared by sensor_fault)
+      const float pa = id(suction).state;
+      if (std::isnan(pa)) return {};
+      return pa > -id(vacuum_threshold).state;  // reads negative when working
+    filters:
+      - delayed_on: !lambda "return (uint32_t) id(alarm_delay_min).state * 60000;"
+      - delayed_off: 30s
+
+  # ON = the sensor has given no valid reading for 30 s (unplugged, broken wire, I2C fault).
+  - platform: template
+    id: sensor_fault
+    name: Pressure sensor fault
+    device_class: problem
+    entity_category: diagnostic
+    lambda: |-
+      return id(last_reading_ms) == 0 ? millis() > 30000 : millis() - id(last_reading_ms) > 30000;
+    on_press:
+      # Drop the last alarm state and any pending alarm: the alarm is unknown until good readings come back.
+      - binary_sensor.invalidate_state: vacuum_low
+
+  # ON = the reading is beyond the sensor's +-500 Pa range at either end: it is pinned and the real value is larger
+  # (strong suction, or positive pressure from swapped tubes or a blocked exhaust).
+  - platform: template
+    id: over_range
+    name: Suction beyond sensor range
+    entity_category: diagnostic
+    lambda: return std::fabs(id(suction_raw).state) > 490;
+
+  - platform: status
+    name: Status
+
+light:
+  - platform: esp32_rmt_led_strip
+    id: status_light
+    pin: ${status_led}
+    num_leds: 1
+    chipset: ws2812
+    channel_colors: GRB
+    internal: true
+
+# The LED: dim green when all is well; slow red blink for vacuum lost; fast amber blink for a sensor fault.
+interval:
+  # No reading for 2 s: feed NaN through the sensors (see Suction above).
+  - interval: 1s
+    then:
+      - lambda: |-
+          if (millis() - id(last_reading_ms) > 2000) id(suction_raw).publish_state(NAN);
+  - interval: 250ms
+    then:
+      - lambda: |-
+          static uint8_t tick = 0;
+          tick = (tick + 1) % 8;
+          float r = 0, g = 0.15, b = 0;
+          bool on = true;
+          if (id(sensor_fault).state) { r = 1; g = 0.5; on = tick % 2; }
+          else if (id(vacuum_low).state) { r = 1; g = 0; on = tick < 4; }
+          auto call = on ? id(status_light).turn_on() : id(status_light).turn_off();
+          if (on) call.set_rgb(r, g, b).set_brightness(0.3).set_transition_length(0);
+          else call.set_transition_length(0);
+          call.perform();
+
+button:
+  - platform: restart
+    name: Restart
+    entity_category: config

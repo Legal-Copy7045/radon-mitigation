@@ -1,0 +1,7 @@
+# Walkthroughs
+
+This project has no user interface of its own (profile.yaml `ui: false`), so no walkthrough runs. Newest first.
+
+| Date (UTC) | Commit | Version | Roles | Pages | UX checks failing | Findings | Report |
+|---|---|---|---|---|---|---|---|
+| 2026-12-08 23:12 | `c1657d5` | 0.1.0 | 0 | 0 | 0 | 0 | not run: exception 3.5 (page stage covers the views) · [regression](https://claude.ai/artifact/QjzoSuTaergbRUCR98PReB) |
