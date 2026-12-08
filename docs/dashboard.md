@@ -1,0 +1,34 @@
+# Seeing the readings: the Home Assistant card and the device page
+
+## Home Assistant card (everyday use)
+
+A manometer twin of your radon system's suction, with its history from Home Assistant's recorder.
+
+**Install with HACS** (Home Assistant's community store):
+1. HACS -> the three-dot menu -> *Custom repositories*: add `https://github.com/Legal-Copy7045/radon-mitigation`,
+   type **Dashboard**.
+2. Find *Radon manometer card* in HACS and download it. HACS adds the dashboard resource for you.
+
+**Or by hand:** download `radon-manometer-card.js` from the latest
+[release](https://github.com/Legal-Copy7045/radon-mitigation/releases), put it in `/config/www/`, then add it under
+Settings -> Dashboards -> three-dot menu -> *Resources* as `/local/radon-manometer-card.js` (JavaScript module).
+
+**Add the card** (Edit dashboard -> Add card -> *Radon manometer*, or as YAML):
+
+```yaml
+type: custom:radon-manometer-card
+entity: sensor.radon_fan_monitor_suction                          # default
+threshold_entity: number.radon_fan_monitor_vacuum_alarm_threshold   # default: draws the alarm line
+hours: 24                                                         # how much history to show
+title: Radon system suction
+```
+
+The left column is the pipe side: suction pulls it up, and the scale reads the whole value in inches of water, like
+an Easy-Read manometer. The red dashed line is the alarm threshold.
+
+## Device page (when Home Assistant is down)
+
+Open `http://radon-fan-monitor.local/` (or the device's IP address) on your home network. It shows the same
+manometer and the last 7 days of five-minute averages, which the device keeps in memory: **they start again after a
+restart or power cut**. The page is read-only: it changes nothing on the device. The raw numbers are at
+`/history.json`.

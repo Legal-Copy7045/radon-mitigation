@@ -14,3 +14,12 @@
   match: ['^unit:pytest:.*test_(credentials_come_from_secrets|api_is_encrypted|example_secrets)']
 - feature: Repository hygiene (versions, privacy, dependencies)
   match: ['^ci:']
+- feature: Web installer (factory build, adoption)
+  match: ['^device:esphome-compile$', '^unit:pytest:.*test_installer_build_has_no_secrets']
+  manual: [install from the web installer on a fresh board]
+- feature: Device page and 7-day history
+  match: ['^unit:node:', '^unit:pytest:.*test_(generated_web_files_are_current|web_server_cannot_take_firmware_uploads)']
+  manual: [device page shows the manometer and history]
+- feature: Home Assistant manometer card
+  match: ['^unit:node:', '^unit:pytest:.*test_generated_web_files_are_current']
+  manual: [HA card renders]

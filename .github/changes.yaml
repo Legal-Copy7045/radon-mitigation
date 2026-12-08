@@ -1,7 +1,10 @@
 # Which slow CI groups a pull request starts (STANDARD.md 1.2). Regexes over changed paths.
-ignore: ['^docs/', '\.md$', '^regression/', '^\.claude/', '^LICENSE$', '^homeassistant/', '^tests/']
+# The quick job (pytest, node tests, generated web files) runs on every ready PR regardless.
+ignore: ['^docs/', '\.md$', '^regression/', '^\.claude/', '^LICENSE$', '^homeassistant/radon_fan_monitor\.yaml$', '^tests/', '^hacs\.json$']
 shared: ['^\.github/workflows/', '^\.github/scripts/']                  # start every group
 groups:
-  firmware: ['^firmware/', '^scripts/firmware_check\.sh$', '^requirements-firmware\.txt$']
+  # The firmware build: device configs, the radon_history component (with the generated device page), the web
+  # sources it is generated from, and the scripts that build it.
+  firmware: ['^firmware/', '^components/', '^web/', '^homeassistant/www/', '^scripts/', '^requirements-firmware\.txt$']
   lockfiles: ['^requirements.*\.txt$']
 # A changed file that matches nothing above starts every group (safe default).

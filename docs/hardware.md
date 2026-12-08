@@ -47,15 +47,30 @@ If the reading is positive with the fan running, the tubes are on the wrong port
 
 ## Install and set up
 
-1. Copy `firmware/secrets.example.yaml` to `firmware/secrets.yaml` and fill in your Wi-Fi and fresh secrets
-   (make a new API key with `openssl rand -base64 32`).
-2. Flash it once over USB from the ESPHome Device Builder in Home Assistant (or `esphome run firmware/radon-fan-monitor.yaml`);
-   later updates go over Wi-Fi.
-3. Add the device in Home Assistant (it is discovered automatically).
-4. With the fan running, note the **Suction** reading for a day, then set **Vacuum alarm threshold** to about half of
-   it (e.g. normal -180 Pa -> threshold 90 Pa).
-5. Check against the U-tube manometer once (should agree within about 5 Pa), and switch the fan off to see the alarm
+**From the web installer (easiest):**
+1. Open the installer page (GitHub Pages for this repository: `https://legal-copy7045.github.io/radon-mitigation/`)
+   in Chrome or Edge on a computer, plug the board in over USB-C and click *Connect and install*. Enter your Wi-Fi
+   details when asked.
+2. Home Assistant discovers the device: **adopt it in the ESPHome Device Builder** straight away. Adopting gives it
+   its own API encryption key. Until it is adopted, updates over Wi-Fi need no password, so add one in the adopted
+   config:
+   ```yaml
+   ota:
+     - id: ota_esphome
+       password: !secret ota_password
+   ```
+3. Add the device in Home Assistant's ESPHome integration (it offers it automatically).
+
+**Or build it yourself:** copy `firmware/secrets.example.yaml` to `firmware/secrets.yaml`, fill in your Wi-Fi and fresh
+secrets (make a new API key with `openssl rand -base64 32`), and flash `firmware/radon-fan-monitor.yaml` once over
+USB with `esphome run`. This build always encrypts the API and needs the OTA password.
+
+**Then:**
+1. With the fan running, note the **Suction** reading for a day, then set **Vacuum alarm threshold** to about half of
+   it (e.g. normal -150 Pa -> threshold 75 Pa).
+2. Check against the U-tube manometer once (should agree within about 5 Pa), and switch the fan off to see the alarm
    fire after the **Vacuum alarm delay**.
+3. Add the dashboard card: [dashboard.md](dashboard.md).
 
 ## The LED
 

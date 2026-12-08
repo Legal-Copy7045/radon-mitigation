@@ -1,12 +1,13 @@
-"""The device config keeps its safety properties: encrypted API, OTA password, secrets only from secrets.yaml,
-negative-suction alarm logic, and the version in step with VERSION."""
+"""The device configs keep their safety properties: your own build encrypts the API, needs an OTA password and
+reads every credential from secrets.yaml; the installer build carries no secrets; the alarm logic treats weak
+suction as a problem; the version is in step with VERSION; the web server can't take firmware uploads."""
 import re
 from pathlib import Path
 
 import yaml
 
 ROOT = Path(__file__).resolve().parents[1]
-CONFIG = ROOT / "firmware" / "radon-fan-monitor.yaml"
+FW = ROOT / "firmware"
 
 
 class Loader(yaml.SafeLoader):
@@ -15,43 +16,76 @@ class Loader(yaml.SafeLoader):
 
 Loader.add_constructor("!secret", lambda loader, node: ("secret", loader.construct_scalar(node)))
 Loader.add_constructor("!lambda", lambda loader, node: ("lambda", loader.construct_scalar(node)))
+Loader.add_constructor("!include", lambda loader, node: ("include", loader.construct_scalar(node)))
 
 
-def config() -> dict:
-    return yaml.load(CONFIG.read_text(), Loader=Loader)
+def load(name: str) -> dict:
+    return yaml.load((FW / name).read_text(), Loader=Loader)
+
+
+def test_device_configs_use_the_core():
+    for name in ("radon-fan-monitor.yaml", "radon-fan-monitor-factory.yaml"):
+        assert load(name)["packages"]["core"] == ("include", "_core.yaml")
 
 
 def test_credentials_come_from_secrets():
-    c = config()
+    c = load("radon-fan-monitor.yaml")
     assert c["wifi"]["ssid"][0] == "secret"
     assert c["wifi"]["password"][0] == "secret"
     assert c["wifi"]["ap"]["password"][0] == "secret"
 
 
 def test_api_is_encrypted_and_ota_needs_a_password():
-    c = config()
+    c = load("radon-fan-monitor.yaml")
     assert c["api"]["encryption"]["key"][0] == "secret"
     assert all(o["password"][0] == "secret" for o in c["ota"])
 
 
 def test_example_secrets_cover_every_secret_used():
-    used = set(re.findall(r"!secret (\w+)", CONFIG.read_text()))
-    example = yaml.safe_load((ROOT / "firmware" / "secrets.example.yaml").read_text())
+    used = set()
+    for f in FW.glob("*.yaml"):
+        used |= set(re.findall(r"!secret (\w+)", f.read_text()))
+    example = yaml.safe_load((FW / "secrets.example.yaml").read_text())
     assert used <= set(example)
 
 
+def test_installer_build_has_no_secrets_and_can_be_adopted():
+    code = [ln.split("#", 1)[0] for ln in (FW / "radon-fan-monitor-factory.yaml").read_text().splitlines()]
+    assert not any("!secret" in ln for ln in code)
+    c = load("radon-fan-monitor-factory.yaml")
+    assert c["dashboard_import"]["package_import_url"].startswith(
+        "github://Legal-Copy7045/radon-mitigation/firmware/radon-fan-monitor-factory.yaml@")
+    assert c["api"]["encryption"] == {}  # Home Assistant sets the key on adoption
+    assert "improv_serial" in c
+    assert [o.get("id") for o in c["ota"]] == ["ota_esphome"]  # same id, so the adopted config can add a password
+    assert [o.get("id") for o in load("radon-fan-monitor.yaml")["ota"]] == ["ota_esphome"]
+
+
+def test_web_server_cannot_take_firmware_uploads():
+    # radon_history keeps the web server up on the home network; /update must stay limited to the setup hotspot.
+    assert 'cg.add_define("USE_WEBSERVER_OTA_DISABLED")' in (ROOT / "components/radon_history/__init__.py").read_text()
+    assert "web_server:" not in (FW / "_core.yaml").read_text()
+
+
 def test_vacuum_alarm_treats_weak_suction_as_a_problem():
-    sensors = {b["id"]: b for b in config()["binary_sensor"] if "id" in b}
+    sensors = {b["id"]: b for b in load("_core.yaml")["binary_sensor"] if "id" in b}
     lam = sensors["vacuum_low"]["lambda"]
     assert "pa > -id(vacuum_threshold).state" in lam  # working system reads negative
     assert sensors["vacuum_low"]["device_class"] == "problem"
 
 
 def test_pressure_is_reported_in_pascals():
-    raw = next(s for s in config()["sensor"] if s.get("id") == "suction_raw")
+    raw = next(s for s in load("_core.yaml")["sensor"] if s.get("id") == "suction_raw")
     assert raw["unit_of_measurement"] == "Pa"
     assert {"multiply": 100} in raw["filters"]  # the component publishes hPa
 
 
 def test_project_version_matches_VERSION():
-    assert config()["esphome"]["project"]["version"] == (ROOT / "VERSION").read_text().strip()
+    assert load("_core.yaml")["esphome"]["project"]["version"] == (ROOT / "VERSION").read_text().strip()
+
+
+def test_generated_web_files_are_current():
+    import subprocess
+    import sys
+    r = subprocess.run([sys.executable, str(ROOT / "scripts/build_web.py"), "--check"], capture_output=True, text=True)
+    assert r.returncode == 0, r.stdout

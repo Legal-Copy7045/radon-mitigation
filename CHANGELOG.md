@@ -12,9 +12,17 @@ All notable changes to this project. Newest first; format from [Keep a Changelog
 - ESPHome firmware for an ESP32-S3 with a Sensirion SDP810-500Pa: the radon pipe's suction in pascals (30 s
   average), a **Vacuum lost** alarm with an adjustable threshold and delay, sensor-fault and over-range
   detection, and a status LED.
+- Web installer on GitHub Pages (ESP Web Tools), published only by the release path: a factory build with no
+  secrets that sets up Wi-Fi over USB (Improv) and is adopted in Home Assistant's ESPHome Device Builder.
+- Manometer twin: a Home Assistant dashboard card (`radon-manometer-card`, installable from HACS) with the history
+  from HA's recorder, and a read-only page served by the device itself with 7 days of five-minute averages
+  (`components/radon_history`, RAM only). The device's web server takes no firmware uploads except from its
+  own setup hotspot.
+- Firmware split into `_core.yaml` (the device), `radon-fan-monitor.yaml` (your own build with secrets) and
+  `radon-fan-monitor-factory.yaml` (the installer build).
 - Hardware guide (`docs/hardware.md`): parts, wiring (pinout checked against the Sensirion datasheet), plumbing,
   set-up.
 - Home Assistant package (`homeassistant/radon_fan_monitor.yaml`): a notification when the vacuum is lost, the sensor
   fails or the device goes offline.
-- Releases attach the compiled firmware (factory and OTA images, SHA256SUMS).
+- Releases attach the compiled firmware (factory and OTA images), the dashboard card and SHA256SUMS.
 - ESPHome firmware check (`scripts/firmware_check.sh`) used by CI and the regression's device stage.

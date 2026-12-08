@@ -8,3 +8,12 @@
 - key: sensor fault is reported
   area: sensor
   steps: [Unplug the sensor cable, After 30 s Home Assistant shows Pressure sensor fault and the LED blinks amber fast, Plug it back in and the fault clears]
+- key: install from the web installer on a fresh board
+  area: installer
+  steps: [Open the installer page in Chrome, Connect and install on a blank ESP32-S3, Enter Wi-Fi, Adopt it in the ESPHome Device Builder and add an OTA password, Home Assistant shows the entities]
+- key: device page shows the manometer and history
+  area: device page
+  steps: [Open http://radon-fan-monitor.local/, The manometer shows the current suction, After 15 minutes the chart shows points, Toggle 24 hours / 7 days]
+- key: HA card renders
+  area: dashboard
+  steps: [Install the card from HACS, Add it to a dashboard, The manometer matches the Suction entity, The history and the alarm line show]

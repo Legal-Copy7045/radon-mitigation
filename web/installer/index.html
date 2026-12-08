@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Radon fan monitor installer</title>
+<script type="module" src="https://unpkg.com/esp-web-tools@10.5.2/dist/web/install-button.js?module"></script>
+<style>
+  body { font-family: system-ui, sans-serif; max-width: 680px; margin: 0 auto; padding: 24px 16px; color: #222; line-height: 1.5; }
+  h1 { font-size: 24px; }
+  ol li { margin-bottom: 8px; }
+  .note { background: #fff8e1; border-left: 4px solid #f9a825; padding: 8px 12px; }
+  code { background: #f2f2f2; padding: 1px 4px; border-radius: 3px; }
+</style>
+</head>
+<body>
+<h1>Radon fan monitor installer</h1>
+<p>Version <strong>__VERSION__</strong>. Installs the radon fan monitor firmware on an ESP32-S3 over USB, from Chrome or
+  Edge on a computer.</p>
+<esp-web-install-button manifest="manifest.json">
+  <button slot="activate" style="font-size:16px;padding:10px 18px;min-height:44px">Connect and install</button>
+  <span slot="unsupported">Your browser can't talk to USB devices: use Chrome or Edge on a computer.</span>
+  <span slot="not-allowed">This page must be opened over HTTPS.</span>
+</esp-web-install-button>
+<h2>Steps</h2>
+<ol>
+  <li>Plug the ESP32-S3 board into the computer with a USB-C data cable.</li>
+  <li>Click <em>Connect and install</em>, pick the board's port and install. Then enter your Wi-Fi details when asked.</li>
+  <li>Home Assistant finds the device. Adopt it in the <strong>ESPHome Device Builder</strong>: that gives it its own
+    encryption key.</li>
+</ol>
+<p class="note">Until the device is adopted, updates over Wi-Fi need no password. Adopt it straight after installing,
+  and add an OTA password in the adopted config (see <code>docs/hardware.md</code> in the repository).</p>
+<p>Wiring, plumbing and set-up: <a href="https://github.com/Legal-Copy7045/radon-mitigation/blob/main/docs/hardware.md">hardware guide</a>.
+  Dashboard card: <a href="https://github.com/Legal-Copy7045/radon-mitigation/blob/main/docs/dashboard.md">dashboard guide</a>.</p>
+</body>
+</html>

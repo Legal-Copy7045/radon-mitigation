@@ -19,6 +19,7 @@ stages:                     # standard names: ci, unit, page, device, live, manu
     prefix: UNIT
     commands:
       - {key: pytest, run: "python3 -m pytest -q -p no:cacheprovider tests --junitxml={junit}", junit: true}
+      - {key: node, run: "node --test --test-reporter=junit --test-reporter-destination={junit} tests/js/*.test.js", junit: true}
   device:
     prefix: DEV
     commands:
@@ -28,9 +29,9 @@ stages:                     # standard names: ci, unit, page, device, live, manu
 
 # A release touching any of these (regexes over changed paths) needs a full check first (STANDARD.md 3.7):
 # the device's network and update security, alarm logic, deployment and CI. Never layout, docs or tests.
-material_paths: ['secret', '^regression/accepted\.yaml$', '^firmware/.*\.yaml$', '^scripts/', '^\.github/workflows/', '^\.github/scripts/']
+material_paths: ['secret', '^regression/accepted\.yaml$', '^firmware/.*\.yaml$', '^components/', '^scripts/', '^web/installer/', '^\.github/workflows/', '^\.github/scripts/']
 
 reviewers:                  # one or two lines each: where this project's risk lives
   bugs: "Risky paths: the pressure reading and its sign/units, the low-vacuum alarm and its debounce, sensor-fault handling."
   claims: "Claims are in README.md and docs/ (see claims.yaml): encrypted HA API, OTA password, no secrets in the repo."
-  exposure: "Device surface: ESPHome API, OTA, fallback hotspot, web server (if enabled); plus .github/workflows."
+  exposure: "Device surface: ESPHome API, OTA (open until adoption on the installer build), fallback hotspot, the radon_history web server (read-only; /update only via captive portal), Pages installer; plus .github/workflows."

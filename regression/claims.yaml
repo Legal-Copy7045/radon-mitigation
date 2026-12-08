@@ -4,6 +4,19 @@
   where: [README.md]
   code: [".gitignore", "firmware/*.yaml", "scripts/firmware_check.sh"]
 - id: CLM-002
-  claim: The device's Home Assistant API connection is encrypted and its OTA updates need a password.
-  where: [README.md]
+  claim: >-
+    The owner's build (radon-fan-monitor.yaml) encrypts the Home Assistant API and needs a password for OTA updates.
+    The web-installer build has no secrets; its API key is set by Home Assistant on adoption and its OTA is open only
+    until the device is adopted in the ESPHome Device Builder.
+  where: [README.md, docs/hardware.md, web/installer/index.html]
   code: ["firmware/*.yaml"]
+- id: CLM-003
+  claim: >-
+    The device page and /history.json are read-only, and the device's web server never accepts firmware uploads
+    except from its own setup hotspot (captive portal).
+  where: [README.md, docs/dashboard.md]
+  code: ["components/radon_history/*", "firmware/_core.yaml"]
+- id: CLM-004
+  claim: The web installer only ever offers released firmware (published by the release path only).
+  where: [README.md, .github/standard.yaml]
+  code: [".github/workflows/ci.yml", "scripts/build_installer.py", "web/installer/*"]

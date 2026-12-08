@@ -57,6 +57,7 @@ jobs:
       - run: pip install -r requirements-dev.txt
       - run: python3 .github/scripts/check_versions.py
       - run: python3 -m pytest -q -p no:cacheprovider tests
+      - run: node --test tests/js/*.test.js     # Node is preinstalled on ubuntu-latest
       - name: Dependency audit (lockfiles changed, or weekly)
         if: needs.changes.outputs.lockfiles == 'true' || needs.changes.outputs.full == 'true'
         run: python3 scripts/audit_deps.py requirements-dev.txt requirements-firmware.txt
@@ -105,16 +106,21 @@ jobs:
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with: {python-version: "3.13"}
       - run: pip install -r requirements-firmware.txt
-      - run: bash scripts/firmware_check.sh compile
-      - name: Collect the firmware files
+      - name: Build the installer firmware once
+        run: esphome -s radon_components "$PWD/components" compile firmware/radon-fan-monitor-factory.yaml
+      - name: Collect the release files and the installer site
         run: |
           v="$(tr -d '[:space:]' < VERSION)"; mkdir dist
           b=firmware/.esphome/build/radon-fan-monitor/build
           cp "$b/firmware.factory.bin" "dist/radon-fan-monitor-$v.factory.bin"
           cp "$b/firmware.ota.bin" "dist/radon-fan-monitor-$v.ota.bin"
-          (cd dist && sha256sum *.bin > SHA256SUMS)
+          cp homeassistant/www/radon-manometer-card.js dist/
+          (cd dist && sha256sum *.bin *.js > SHA256SUMS)
+          python3 scripts/build_installer.py "$b/firmware.factory.bin" site
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with: {name: firmware, path: dist/, retention-days: 3}
+      - uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5.0.0
+        with: {path: site, retention-days: 3}
 
   release:
     needs: [changes, privacy-denylist, firmware-release]
@@ -127,11 +133,29 @@ jobs:
       artifact: firmware
       assets: |
         dist/*.bin
+        dist/*.js
         dist/SHA256SUMS
+
+  # The web installer on GitHub Pages: published only here, after the release exists, so it only ever offers
+  # released firmware. Needs Settings -> Pages -> Source: GitHub Actions.
+  pages:
+    needs: [changes, firmware-release, release]
+    if: needs.changes.outputs.release == 'true' && needs.release.outputs.created == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - id: deploy
+        uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1
 
   ci-result:
     if: always() && (github.event_name != 'pull_request' || !github.event.pull_request.draft)
-    needs: [changes, quick, privacy, privacy-denylist, secrets, firmware, firmware-release, release]
+    needs: [changes, quick, privacy, privacy-denylist, secrets, firmware, firmware-release, release, pages]
     runs-on: ubuntu-latest
     timeout-minutes: 2
     steps:

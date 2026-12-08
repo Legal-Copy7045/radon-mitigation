@@ -1,0 +1,31 @@
+# The web-installer build (published to GitHub Pages by the release path). No secrets: Wi-Fi is set from the
+# installer page over USB (Improv) or the "Radon fan monitor setup" hotspot. Home Assistant finds the device and sets
+# its API encryption key when you adopt it in the ESPHome Device Builder.
+#
+# Until it is adopted, updates over Wi-Fi need no password. Adopt it straight after installing, and add an OTA
+# password in the adopted config:
+#   ota:
+#     - id: ota_esphome
+#       password: !secret ota_password
+
+packages:
+  core: !include _core.yaml
+
+dashboard_import:
+  package_import_url: github://Legal-Copy7045/radon-mitigation/firmware/radon-fan-monitor-factory.yaml@main
+  import_full_config: false
+
+improv_serial:
+
+api:
+  encryption: {}
+
+ota:
+  - platform: esphome
+    id: ota_esphome
+
+wifi:
+  ap:
+    ssid: ${friendly_name} setup
+
+captive_portal:
