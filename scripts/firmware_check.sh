@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Validate (default) or compile every ESPHome device config in firmware/ (files named *.yaml, not secrets.yaml or
+# Validate (default) or compile every ESPHome device config in firmware/ (files named *.yaml, not secrets.yaml, *.example.yaml or
 # files starting with "_", which are shared packages). Used by CI's firmware job and the regression's device stage.
 #   bash scripts/firmware_check.sh [config|compile]
 # A placeholder secrets.yaml with made-up values is created when none exists, so CI never needs real secrets.
@@ -9,7 +9,7 @@ cd "$(dirname "$0")/../firmware"
 shopt -s nullglob
 configs=()
 for f in *.yaml; do
-  case "$f" in secrets.yaml | _*) ;; *) configs+=("$f") ;; esac
+  case "$f" in secrets.yaml | *.example.yaml | _*) ;; *) configs+=("$f") ;; esac
 done
 if [ ${#configs[@]} -eq 0 ]; then
   echo "No device configs in firmware/ yet."
