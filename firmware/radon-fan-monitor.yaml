@@ -1,9 +1,8 @@
 # Your own radon fan monitor config: the device (_core.yaml) plus your network and secrets.
 # Secrets: copy secrets.example.yaml to secrets.yaml (git-ignored). This build always encrypts the Home Assistant
 # API and needs a password for updates over Wi-Fi.
-# In Home Assistant's ESPHome Device Builder, use the same file with the package line
-#   core: github://Legal-Copy7045/radon-mitigation/firmware/_core.yaml@main
-# in place of the !include below.
+# A development build, flashed over USB or pushed with `esphome run` and the OTA password. Most devices run the
+# released firmware instead (radon-fan-monitor-factory.yaml), which updates itself from its own page.
 
 packages:
   core: !include _core.yaml

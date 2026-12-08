@@ -14,8 +14,8 @@
   match: ['^unit:pytest:.*test_(credentials_come_from_secrets|api_is_encrypted|example_secrets)']
 - feature: Repository hygiene (versions, privacy, dependencies)
   match: ['^ci:']
-- feature: Web installer (factory build, adoption)
-  match: ['^device:esphome-compile$', '^unit:pytest:.*test_installer_build_has_no_secrets']
+- feature: Web installer and self-update (released firmware, manifest)
+  match: ['^device:esphome-compile$', '^unit:pytest:.*test_(released_firmware_has_no_secrets_and_updates_itself|manifest_offers_the_ota_image_with_its_md5)']
   manual: [install from the web installer on a fresh board]
 - feature: Device page and 7-day history
   match: ['^unit:node:', '^unit:pytest:.*test_(generated_web_files_are_current|web_server_cannot_take_firmware_uploads)']

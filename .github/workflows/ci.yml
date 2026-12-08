@@ -116,7 +116,7 @@ jobs:
           cp "$b/firmware.ota.bin" "dist/radon-fan-monitor-$v.ota.bin"
           cp homeassistant/www/radon-manometer-card.js dist/
           (cd dist && sha256sum *.bin *.js > SHA256SUMS)
-          python3 scripts/build_installer.py "$b/firmware.factory.bin" site
+          python3 scripts/build_installer.py "$b/firmware.factory.bin" "$b/firmware.ota.bin" site
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with: {name: firmware, path: dist/, retention-days: 3}
       - uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5.0.0

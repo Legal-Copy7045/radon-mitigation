@@ -51,19 +51,16 @@ If the reading is positive with the fan running, the tubes are on the wrong port
 1. Open the installer page (GitHub Pages for this repository: `https://legal-copy7045.github.io/radon-mitigation/`)
    in Chrome or Edge on a computer, plug the board in over USB-C and click *Connect and install*. Enter your Wi-Fi
    details when asked.
-2. Home Assistant discovers the device: **adopt it in the ESPHome Device Builder** straight away. Adopting gives it
-   its own API encryption key. Until it is adopted, updates over Wi-Fi need no password, so add one in the adopted
-   config:
-   ```yaml
-   ota:
-     - id: ota_esphome
-       password: !secret ota_password
-   ```
-3. Add the device in Home Assistant's ESPHome integration (it offers it automatically).
+2. Home Assistant discovers the device: add it in the **ESPHome** integration. Home Assistant gives it its own API
+   encryption key. No ESPHome Device Builder is needed.
+3. Updates: when a new release is out, install it from the device's page (`http://radon-fan-monitor.local/` ->
+   Firmware -> Install) or from Home Assistant (the device's **Firmware** update). The device downloads it from the
+   project's GitHub Pages site and restarts into it; your Wi-Fi, encryption key and settings are kept.
 
-**Or build it yourself:** copy `firmware/secrets.example.yaml` to `firmware/secrets.yaml`, fill in your Wi-Fi and fresh
+**Or build it yourself (development):** copy `firmware/secrets.example.yaml` to `firmware/secrets.yaml`, fill in your Wi-Fi and fresh
 secrets (make a new API key with `openssl rand -base64 32`), and flash `firmware/radon-fan-monitor.yaml` once over
-USB with `esphome run`. This build always encrypts the API and needs the OTA password.
+USB with `esphome run`. This build always encrypts the API and needs the OTA password; it doesn't update itself
+from the releases.
 
 **Then:**
 1. With the fan running, note the **Suction** reading for a day, then set **Vacuum alarm threshold** to about half of

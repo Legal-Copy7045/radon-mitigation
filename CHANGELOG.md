@@ -13,7 +13,10 @@ All notable changes to this project. Newest first; format from [Keep a Changelog
   average), a **Vacuum lost** alarm with an adjustable threshold and delay, sensor-fault and over-range
   detection, and a status LED.
 - Web installer on GitHub Pages (ESP Web Tools), published only by the release path: a factory build with no
-  secrets that sets up Wi-Fi over USB (Improv) and is adopted in Home Assistant's ESPHome Device Builder.
+  secrets that sets up Wi-Fi over USB (Improv); no ESPHome Device Builder needed.
+- Self-update: the released firmware checks the Pages manifest every 6 hours and installs a newer release from its
+  own page (Firmware: Check, Install) or from Home Assistant's Firmware update entity, over verified HTTPS with an
+  MD5 check. It has no network OTA port.
 - Manometer twin: a Home Assistant dashboard card (`radon-manometer-card`, installable from HACS) with the history
   from HA's recorder, and a read-only page served by the device itself with 7 days of five-minute averages
   (`components/radon_history`, RAM only). The device's web server takes no firmware uploads except from its

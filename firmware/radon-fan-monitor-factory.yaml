@@ -1,28 +1,37 @@
-# The web-installer build (published to GitHub Pages by the release path). No secrets: Wi-Fi is set from the
-# installer page over USB (Improv) or the "Radon fan monitor setup" hotspot. Home Assistant finds the device and sets
-# its API encryption key when you adopt it in the ESPHome Device Builder.
-#
-# Until it is adopted, updates over Wi-Fi need no password. Adopt it straight after installing, and add an OTA
-# password in the adopted config:
-#   ota:
-#     - id: ota_esphome
-#       password: !secret ota_password
+# The released firmware: what the web installer puts on the board and what the device updates itself to. Published
+# to GitHub Pages by the release path only. No secrets and no ESPHome Device Builder needed:
+#  - Wi-Fi is set from the installer page over USB (Improv) or the "Radon fan monitor setup" hotspot;
+#  - Home Assistant sets the API encryption key when you add the device in its ESPHome integration;
+#  - updates: the device checks the project's manifest every 6 hours and installs a newer release when you press
+#    Install on its own page (http://radon-fan-monitor.local/) or in Home Assistant. It downloads the firmware over
+#    HTTPS with the certificate checked, and checks it against the manifest's MD5 before switching to it.
+#    Nothing can push firmware to it over the network: there is no ESPHome OTA port.
 
 packages:
   core: !include _core.yaml
-
-dashboard_import:
-  package_import_url: github://Legal-Copy7045/radon-mitigation/firmware/radon-fan-monitor-factory.yaml@main
-  import_full_config: false
 
 improv_serial:
 
 api:
   encryption: {}
 
+http_request:
+  verify_ssl: true
+  timeout: 30s
+
 ota:
-  - platform: esphome
-    id: ota_esphome
+  - platform: http_request
+    id: ota_released
+
+update:
+  - platform: http_request
+    id: firmware_update
+    name: Firmware
+    source: https://legal-copy7045.github.io/radon-mitigation/manifest.json
+    update_interval: 6h
+
+radon_history:
+  update_id: firmware_update
 
 wifi:
   ap:

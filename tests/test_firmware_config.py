@@ -49,16 +49,40 @@ def test_example_secrets_cover_every_secret_used():
     assert used <= set(example)
 
 
-def test_installer_build_has_no_secrets_and_can_be_adopted():
+def test_released_firmware_has_no_secrets_and_updates_itself():
     code = [ln.split("#", 1)[0] for ln in (FW / "radon-fan-monitor-factory.yaml").read_text().splitlines()]
     assert not any("!secret" in ln for ln in code)
     c = load("radon-fan-monitor-factory.yaml")
-    assert c["dashboard_import"]["package_import_url"].startswith(
-        "github://Legal-Copy7045/radon-mitigation/firmware/radon-fan-monitor-factory.yaml@")
-    assert c["api"]["encryption"] == {}  # Home Assistant sets the key on adoption
+    assert "dashboard_import" not in c  # no ESPHome Device Builder needed
+    assert c["api"]["encryption"] == {}  # Home Assistant sets the key when the device is added
     assert "improv_serial" in c
-    assert [o.get("id") for o in c["ota"]] == ["ota_esphome"]  # same id, so the adopted config can add a password
-    assert [o.get("id") for o in load("radon-fan-monitor.yaml")["ota"]] == ["ota_esphome"]
+    # No firmware can be pushed to it over the network: the only OTA platform pulls the released firmware.
+    assert [o["platform"] for o in c["ota"]] == ["http_request"]
+    assert c["http_request"].get("verify_ssl", True) is True
+    (upd,) = c["update"]
+    assert upd["platform"] == "http_request"
+    assert upd["source"] == "https://legal-copy7045.github.io/radon-mitigation/manifest.json"
+    assert c["radon_history"]["update_id"] == upd["id"]  # Check and Install on the device page
+
+
+def test_manifest_offers_the_ota_image_with_its_md5(tmp_path):
+    import hashlib
+    import json
+    import subprocess
+    import sys
+    (tmp_path / "f.bin").write_bytes(b"factory")
+    (tmp_path / "o.bin").write_bytes(b"ota")
+    subprocess.run([sys.executable, str(ROOT / "scripts/build_installer.py"), str(tmp_path / "f.bin"),
+                    str(tmp_path / "o.bin"), str(tmp_path / "site")], check=True, capture_output=True)
+    m = json.loads((tmp_path / "site/manifest.json").read_text())
+    v = (ROOT / "VERSION").read_text().strip()
+    assert m["version"] == v
+    (b,) = m["builds"]
+    assert b["chipFamily"] == "ESP32-S3"  # what ESPHome's update check matches (ESPHOME_VARIANT)
+    assert b["parts"] == [{"path": f"radon-fan-monitor-{v}.factory.bin", "offset": 0}]
+    assert b["ota"]["path"] == f"radon-fan-monitor-{v}.ota.bin"
+    assert b["ota"]["md5"] == hashlib.md5(b"ota").hexdigest()
+    assert (tmp_path / "site" / b["ota"]["path"]).read_bytes() == b"ota"
 
 
 def test_web_server_cannot_take_firmware_uploads():

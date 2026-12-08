@@ -16,6 +16,10 @@ static const char DEVICE_PAGE[] = R"RADON(<!DOCTYPE html>
   .note { font-size: 12px; color: #666; }
   .range button { font: inherit; padding: 6px 12px; margin-right: 6px; border: 1px solid #bbb; border-radius: 4px; background: #fff; min-height: 44px; }
   .range button[aria-pressed="true"] { background: #1e40af; color: #fff; border-color: #1e40af; }
+  #fw { grid-column: 1 / -1; display: none; }
+  #fw button { font: inherit; padding: 6px 14px; margin-right: 8px; min-height: 44px; border-radius: 4px; border: 1px solid #1e40af; background: #fff; color: #1e40af; }
+  #fw button.primary { background: #1e40af; color: #fff; }
+  #fw button:disabled { opacity: .5; }
   @media (max-width: 640px) { main { grid-template-columns: 1fr; } #twin { max-width: 240px; margin: 0 auto; } }
 </style>
 </head>
@@ -29,6 +33,13 @@ static const char DEVICE_PAGE[] = R"RADON(<!DOCTYPE html>
     <div id="chart"></div>
     <p class="note">Five-minute averages kept on the device for 7 days; they start again after a restart or power cut.
       Home Assistant keeps the long-term history.</p>
+  </section>
+  <section id="fw">
+    <h2>Firmware</h2>
+    <p id="fw-text"></p>
+    <button id="fw-check">Check for updates</button><button id="fw-install" class="primary" hidden>Install</button>
+    <p class="note">Installs only the released firmware published for this device. The device restarts when it's done;
+      the same update also shows in Home Assistant.</p>
   </section>
 </main>
 <script>
@@ -206,8 +217,54 @@ if (typeof module !== "undefined" && module.exports) module.exports = RadonManom
     });
   });
   window.addEventListener("resize", render);
+  var fw = null;
+  function fwRender() {
+    var box = document.getElementById("fw"), text = document.getElementById("fw-text");
+    var inst = document.getElementById("fw-install"), chk = document.getElementById("fw-check");
+    box.style.display = "block";
+    var cur = fw.current || "?";
+    inst.hidden = fw.state !== "available";
+    chk.disabled = fw.state === "installing";
+    if (fw.state === "available") {
+      inst.textContent = "Install " + fw.latest;
+      text.textContent = "Version " + cur + ". Version " + fw.latest + " is available" + (fw.summary ? ": " + fw.summary : ".");
+    } else if (fw.state === "installing") {
+      text.textContent = "Installing " + (fw.latest || "") + (fw.progress >= 0 ? " (" + fw.progress + "%)" : "") +
+        ". Don't unplug it: the device restarts when it's done.";
+    } else if (fw.state === "current") {
+      text.textContent = "Version " + cur + ": up to date.";
+    } else {
+      text.textContent = "Version " + cur + ". Not checked yet.";
+    }
+  }
+  function fwLoad() {
+    fetch("/firmware.json", { cache: "no-store" }).then(function (r) {
+      if (!r.ok) throw 0;
+      return r.json();
+    }).then(function (j) {
+      var was = fw;
+      fw = j;
+      fwRender();
+      if (was && was.state === "installing" && j.state !== "installing") location.reload();
+    }).catch(function () {
+      if (fw && fw.state === "installing") document.getElementById("fw-text").textContent = "Restarting into the new firmware...";
+    });
+  }
+  function fwPost(path) { return fetch(path, { method: "POST" }).then(function () { setTimeout(fwLoad, 1500); }); }
+  document.getElementById("fw-check").addEventListener("click", function () {
+    document.getElementById("fw-text").textContent = "Checking...";
+    fwPost("/firmware/check");
+  });
+  document.getElementById("fw-install").addEventListener("click", function () {
+    if (!confirm("Install firmware " + fw.latest + "? The device restarts when it's done.")) return;
+    fw.state = "installing";
+    fwRender();
+    fwPost("/firmware/install");
+  });
   load();
+  fwLoad();
   setInterval(load, 10000);
+  setInterval(function () { fwLoad(); }, 5000);
 })();
 </script>
 </body>

@@ -26,11 +26,14 @@
 <ol>
   <li>Plug the ESP32-S3 board into the computer with a USB-C data cable.</li>
   <li>Click <em>Connect and install</em>, pick the board's port and install. Then enter your Wi-Fi details when asked.</li>
-  <li>Home Assistant finds the device. Adopt it in the <strong>ESPHome Device Builder</strong>: that gives it its own
-    encryption key.</li>
+  <li>Home Assistant finds the device: add it in the <strong>ESPHome</strong> integration. Home Assistant gives it
+    its own encryption key. No ESPHome Device Builder is needed.</li>
 </ol>
-<p class="note">Until the device is adopted, updates over Wi-Fi need no password. Adopt it straight after installing,
-  and add an OTA password in the adopted config (see <code>docs/hardware.md</code> in the repository).</p>
+<h2>Updates</h2>
+<p>The device checks for a new release every 6 hours. Install it from the device's own page
+  (<code>http://radon-fan-monitor.local/</code>, Firmware) or from Home Assistant (the device's Firmware update). Either
+  way the device downloads the released firmware from this site over HTTPS and checks it before switching to it.
+  Nothing can push other firmware to it over the network.</p>
 <p>Wiring, plumbing and set-up: <a href="https://github.com/Legal-Copy7045/radon-mitigation/blob/main/docs/hardware.md">hardware guide</a>.
   Dashboard card: <a href="https://github.com/Legal-Copy7045/radon-mitigation/blob/main/docs/dashboard.md">dashboard guide</a>.</p>
 </body>

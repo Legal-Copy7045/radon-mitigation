@@ -22,8 +22,12 @@ page: [docs/dashboard.md](docs/dashboard.md).
 ## Security
 
 No real Wi-Fi credentials, keys or passwords are ever committed: device configs read them from `secrets.yaml`.
-Your own build (`radon-fan-monitor.yaml`) always encrypts the Home Assistant API and needs a password for updates
-over Wi-Fi. The web-installer build carries no secrets: Home Assistant sets its encryption key when you adopt it,
-and **until it is adopted its updates over Wi-Fi need no password**, so adopt it straight after installing and add
-an OTA password. The device page is read-only, and the device never accepts firmware uploads through its web page
-except from its own setup hotspot.
+The released firmware (what the web installer installs) carries no secrets: Home Assistant sets its API encryption
+key when you add the device. It updates itself: it checks the project's release manifest on GitHub Pages every 6
+hours, and installs a newer release when you press Install on its own page or in Home Assistant, downloading it over
+HTTPS (certificate checked) and checking its MD5 against the manifest. It has no network OTA port, so nothing can
+push other firmware to it; anyone on your network who opens its page can only install the published release. The
+images aren't signed (ESPHome has no image signing), so the release path and this GitHub account are what you trust.
+The development build (`radon-fan-monitor.yaml`, flashed by you) encrypts the API with your own key and needs your
+OTA password. The device page is read-only apart from Check and Install, and the device never accepts firmware
+uploads through its web page except from its own setup hotspot.

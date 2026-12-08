@@ -8,7 +8,7 @@ exceptions:
     reason: >-
       ESPHome has no firmware image signing. The release path builds the firmware once, attaches the images with
       SHA256SUMS and publishes the web installer (GitHub Pages) and its manifest, so only released firmware is
-      offered. Updates over Wi-Fi come from Home Assistant's ESPHome Device Builder with an OTA password.
+      offered. The devices update themselves from the OTA manifest published with the web installer.
   - rule: "3.5 walkthrough"
     reason: >-
       The device page, the HA card and the installer are single read-only views with no menus, roles or sign-in,
