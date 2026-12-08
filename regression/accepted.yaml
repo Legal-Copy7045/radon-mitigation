@@ -6,4 +6,4 @@
   reason: >-
     Build-time only: ESPHome pins this exact version and it runs on the build machine, never on the device.
     No ESPHome release with a fixed filelock yet; lapses when ESPHome moves to a new filelock.
-  accepted: "2026-12-08 (pending the owner's confirmation)"
+  accepted: "2026-12-08 by the owner"
