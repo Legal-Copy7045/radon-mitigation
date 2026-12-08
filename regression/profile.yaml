@@ -14,7 +14,7 @@ stages:                     # standard names: ci, unit, page, device, live, manu
     commands:
       - {key: versions, run: "python3 .github/scripts/check_versions.py"}
       - {key: privacy, run: "python3 .github/scripts/privacy_guard.py"}
-      - {key: pip-audit, run: "pip-audit -r requirements-dev.txt && pip-audit -r requirements-firmware.txt", skip_exit: 127}
+      - {key: pip-audit, run: "python3 scripts/audit_deps.py requirements-dev.txt requirements-firmware.txt", skip_exit: 127}
   unit:
     prefix: UNIT
     commands:
@@ -28,7 +28,7 @@ stages:                     # standard names: ci, unit, page, device, live, manu
 
 # A release touching any of these (regexes over changed paths) needs a full check first (STANDARD.md 3.7):
 # the device's network and update security, alarm logic, deployment and CI. Never layout, docs or tests.
-material_paths: ['secret', '^firmware/.*\.yaml$', '^scripts/', '^\.github/workflows/', '^\.github/scripts/']
+material_paths: ['secret', '^regression/accepted\.yaml$', '^firmware/.*\.yaml$', '^scripts/', '^\.github/workflows/', '^\.github/scripts/']
 
 reviewers:                  # one or two lines each: where this project's risk lives
   bugs: "Risky paths: the pressure reading and its sign/units, the low-vacuum alarm and its debounce, sensor-fault handling."

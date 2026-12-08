@@ -59,7 +59,7 @@ jobs:
       - run: python3 -m pytest -q -p no:cacheprovider tests
       - name: Dependency audit (lockfiles changed, or weekly)
         if: needs.changes.outputs.lockfiles == 'true' || needs.changes.outputs.full == 'true'
-        run: pip-audit -r requirements-dev.txt && pip-audit -r requirements-firmware.txt
+        run: python3 scripts/audit_deps.py requirements-dev.txt requirements-firmware.txt
 
   privacy:
     needs: changes
