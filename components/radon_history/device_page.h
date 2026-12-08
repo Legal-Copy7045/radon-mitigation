@@ -72,7 +72,7 @@ var RadonManometer = (function () {
   function manometerSvg(pa, opts) {
     opts = opts || {};
     var lv = levels(pa);
-    var W = 220, H = 460;
+    var W = 220, H = 490;
     var tubeL = 70, tubeR = 150, tubeW = 16;
     // The scale is compensated: its marks are at half the real spacing, so the pipe-side column reads the whole
     // difference while each column physically moves half of it. Drawn: both columns move halfPerIn px per scale inch.
@@ -188,7 +188,8 @@ if (typeof module !== "undefined" && module.exports) module.exports = RadonManom
   function render() {
     if (!last) return;
     document.getElementById("twin").innerHTML = RadonManometer.manometerSvg(last.now === null ? NaN : last.now, { threshold: last.threshold });
-    document.getElementById("chart").innerHTML = RadonManometer.chartSvg(RadonManometer.devicePoints(last), { threshold: last.threshold, hours: hours });
+    document.getElementById("chart").innerHTML = RadonManometer.chartSvg(RadonManometer.devicePoints(last), { threshold: last.threshold, hours: hours,
+      width: Math.max(300, Math.round(document.getElementById("chart").clientWidth)), height: 240 });
   }
   function load() {
     fetch("/history.json", { cache: "no-store" }).then(function (r) { return r.json(); }).then(function (h) {
@@ -204,6 +205,7 @@ if (typeof module !== "undefined" && module.exports) module.exports = RadonManom
       render();
     });
   });
+  window.addEventListener("resize", render);
   load();
   setInterval(load, 10000);
 })();

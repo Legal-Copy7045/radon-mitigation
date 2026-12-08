@@ -35,7 +35,8 @@
   function render() {
     if (!last) return;
     document.getElementById("twin").innerHTML = RadonManometer.manometerSvg(last.now === null ? NaN : last.now, { threshold: last.threshold });
-    document.getElementById("chart").innerHTML = RadonManometer.chartSvg(RadonManometer.devicePoints(last), { threshold: last.threshold, hours: hours });
+    document.getElementById("chart").innerHTML = RadonManometer.chartSvg(RadonManometer.devicePoints(last), { threshold: last.threshold, hours: hours,
+      width: Math.max(300, Math.round(document.getElementById("chart").clientWidth)), height: 240 });
   }
   function load() {
     fetch("/history.json", { cache: "no-store" }).then(function (r) { return r.json(); }).then(function (h) {
@@ -51,6 +52,7 @@
       render();
     });
   });
+  window.addEventListener("resize", render);
   load();
   setInterval(load, 10000);
 })();

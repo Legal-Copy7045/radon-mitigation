@@ -38,7 +38,7 @@ var RadonManometer = (function () {
   function manometerSvg(pa, opts) {
     opts = opts || {};
     var lv = levels(pa);
-    var W = 220, H = 460;
+    var W = 220, H = 490;
     var tubeL = 70, tubeR = 150, tubeW = 16;
     // The scale is compensated: its marks are at half the real spacing, so the pipe-side column reads the whole
     // difference while each column physically moves half of it. Drawn: both columns move halfPerIn px per scale inch.
