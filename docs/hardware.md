@@ -32,8 +32,26 @@ From the Sensirion SDP8xx-Digital datasheet (Table 1; on the bottom view the pin
 | 3 | GND | GND |
 | 4 | SDA | GPIO8 |
 
-The SDP810 board has no pull-ups: fit 10 kOhm from SDA and SCL to 3V3 (or use a breakout that has them). Other pins
-can be set in the `substitutions:` at the top of `firmware/_core.yaml`.
+**Pull-ups.** The bare SDP810 has no I2C pull-up resistors, so fit two 10 kOhm resistors (brown-black-orange). They
+are **not inline**: the SDA and SCL wires still run straight from the board to the sensor. Each resistor is a side
+branch with one leg on the data wire and the other on 3V3:
+
+- one 10 kOhm between **SDA** (GPIO8 / sensor pin 4) and **3V3**;
+- one 10 kOhm between **SCL** (GPIO9 / sensor pin 1) and **3V3**.
+
+On a breadboard, put one leg in the + rail and the other in the same 5-hole strip as the data wire (below). When
+soldering, join each resistor where the data wire meets the board or the sensor, with its other leg on the 3V3 wire.
+If your sensor is on a breakout board that already has pull-ups (look for two small resistors marked 103 or 1002
+near the I2C pins), skip them.
+
+Other pins can be set in the `substitutions:` at the top of `firmware/_core.yaml`.
+
+### Breadboard view
+
+![Breadboard: the DevKitC-1's 3V3 and GND go to the + and - rails; GPIO8 and GPIO9 go to two strips; a 10 kOhm resistor bridges each strip to the + rail; the sensor's 4-wire lead goes to the rails and the same two strips](images/breadboard.svg)
+
+The board is drawn turned round (USB at the top) so its J1 header faces the breadboard; match pins by the names
+printed on your board.
 
 ## Plumbing
 

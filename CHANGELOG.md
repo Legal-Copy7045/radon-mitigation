@@ -6,7 +6,9 @@ All notable changes to this project. Newest first; format from [Keep a Changelog
 
 ### Added
 - Drawn wiring and plumbing diagram (`docs/images/wiring.svg`) in the hardware guide: board header to sensor pins
-  with wire colours, the two pull-ups, and the tube from the + port down to the tap below the fan.
+  with wire colours, the two pull-ups (drawn as branches to 3V3, not inline), and the tube from the + port down to
+  the tap below the fan.
+- Photo-style breadboard view (`docs/images/breadboard.svg`), and a plain explanation of where the pull-ups go.
 
 ### Fixed
 - The hardware guide now points to `firmware/_core.yaml` for changing the pins (that's where the substitutions are).
