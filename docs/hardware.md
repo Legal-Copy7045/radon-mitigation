@@ -39,8 +39,9 @@ branch with one leg on the data wire and the other on 3V3:
 - one 10 kOhm between **SDA** (GPIO8 / sensor pin 4) and **3V3**;
 - one 10 kOhm between **SCL** (GPIO9 / sensor pin 1) and **3V3**.
 
-On a breadboard, put one leg in the + rail and the other in the same 5-hole strip as the data wire (below). When
-soldering, join each resistor where the data wire meets the board or the sensor, with its other leg on the 3V3 wire.
+On a breadboard, give each signal its own 5-hole strip and bridge the 3V3 strip to the SDA and SCL strips with
+the resistors (below). When soldering instead, join each resistor where the data wire meets the board or the sensor,
+with its other leg on the 3V3 wire.
 If your sensor is on a breakout board that already has pull-ups (look for two small resistors marked 103 or 1002
 near the I2C pins), skip them.
 
@@ -48,7 +49,11 @@ Other pins can be set in the `substitutions:` at the top of `firmware/_core.yaml
 
 ### Breadboard view
 
-![Breadboard: the DevKitC-1's 3V3 and GND go to the + and - rails; GPIO8 and GPIO9 go to two strips; a 10 kOhm resistor bridges each strip to the + rail; the sensor's 4-wire lead goes to the rails and the same two strips](images/breadboard.svg)
+A 170-point mini breadboard is enough: four 5-hole strips, one each for SDA, 3V3, SCL and GND. The board's wire and
+the sensor's wire for each signal go in the same strip, and the two resistors bridge the 3V3 strip to the SDA and
+SCL strips.
+
+![Mini breadboard: four strips for SDA, 3V3, SCL and GND; the DevKitC-1's GPIO8, 3V3, GPIO9 and GND and the sensor's SDA, VDD, SCL and GND go into them; a 10 kOhm resistor bridges the 3V3 strip to the SDA strip and another to the SCL strip](images/breadboard.svg)
 
 The board is drawn turned round (USB at the top) so its J1 header faces the breadboard; match pins by the names
 printed on your board.
