@@ -21,6 +21,8 @@ leaks, it rises towards 0 Pa and the device raises **Vacuum lost**.
 
 ## Wiring
 
+![Wiring: 3V3 to SDP810 pin 2 (VDD), GND to pin 3, GPIO8 to pin 4 (SDA), GPIO9 to pin 1 (SCL), 10 kOhm pull-ups from SDA and SCL to 3V3; plumbing: the + port tubed down to a tap below the fan, the - port open to the room, sensor above the tap](images/wiring.svg)
+
 From the Sensirion SDP8xx-Digital datasheet (Table 1; on the bottom view the pins read SDA, GND, VDD, SCL):
 
 | SDP810 pin | Signal | ESP32-S3 |
@@ -30,8 +32,31 @@ From the Sensirion SDP8xx-Digital datasheet (Table 1; on the bottom view the pin
 | 3 | GND | GND |
 | 4 | SDA | GPIO8 |
 
-The SDP810 board has no pull-ups: fit 10 kOhm from SDA and SCL to 3V3 (or use a breakout that has them). Other pins
-can be set in the `substitutions:` at the top of `firmware/radon-fan-monitor.yaml`.
+**Pull-ups.** The bare SDP810 has no I2C pull-up resistors, so fit two 10 kOhm resistors (brown-black-orange). They
+are **not inline**: the SDA and SCL wires still run straight from the board to the sensor. Each resistor is a side
+branch with one leg on the data wire and the other on 3V3:
+
+- one 10 kOhm between **SDA** (GPIO8 / sensor pin 4) and **3V3**;
+- one 10 kOhm between **SCL** (GPIO9 / sensor pin 1) and **3V3**.
+
+On a breadboard, give each signal its own 5-hole strip and bridge the 3V3 strip to the SDA and SCL strips with
+the resistors (below). When soldering instead, join each resistor where the data wire meets the board or the sensor,
+with its other leg on the 3V3 wire.
+If your sensor is on a breakout board that already has pull-ups (look for two small resistors marked 103 or 1002
+near the I2C pins), skip them.
+
+Other pins can be set in the `substitutions:` at the top of `firmware/_core.yaml`.
+
+### Breadboard view
+
+A 170-point mini breadboard is enough: four 5-hole strips, one each for SDA, 3V3, SCL and GND. The board's wire and
+the sensor's wire for each signal go in the same strip, and the two resistors bridge the 3V3 strip to the SDA and
+SCL strips.
+
+![Mini breadboard: four strips for SDA, 3V3, SCL and GND; the DevKitC-1's GPIO8, 3V3, GPIO9 and GND and the sensor's SDA, VDD, SCL and GND go into them; a 10 kOhm resistor bridges the 3V3 strip to the SDA strip and another to the SCL strip](images/breadboard.svg)
+
+The board is drawn turned round (USB at the top) so its J1 header faces the breadboard; match pins by the names
+printed on your board.
 
 ## Plumbing
 
