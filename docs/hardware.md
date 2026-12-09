@@ -21,6 +21,8 @@ leaks, it rises towards 0 Pa and the device raises **Vacuum lost**.
 
 ## Wiring
 
+![Wiring: 3V3 to SDP810 pin 2 (VDD), GND to pin 3, GPIO8 to pin 4 (SDA), GPIO9 to pin 1 (SCL), 10 kOhm pull-ups from SDA and SCL to 3V3; plumbing: the + port tubed down to a tap below the fan, the - port open to the room, sensor above the tap](images/wiring.svg)
+
 From the Sensirion SDP8xx-Digital datasheet (Table 1; on the bottom view the pins read SDA, GND, VDD, SCL):
 
 | SDP810 pin | Signal | ESP32-S3 |
@@ -31,7 +33,7 @@ From the Sensirion SDP8xx-Digital datasheet (Table 1; on the bottom view the pin
 | 4 | SDA | GPIO8 |
 
 The SDP810 board has no pull-ups: fit 10 kOhm from SDA and SCL to 3V3 (or use a breakout that has them). Other pins
-can be set in the `substitutions:` at the top of `firmware/radon-fan-monitor.yaml`.
+can be set in the `substitutions:` at the top of `firmware/_core.yaml`.
 
 ## Plumbing
 
