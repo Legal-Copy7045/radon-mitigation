@@ -2,6 +2,14 @@
 
 All notable changes to this project. Newest first; format from [Keep a Changelog](https://keepachangelog.com).
 
+## [0.1.2] - 2026-12-19
+
+### Fixed
+- The installer never asked for Wi-Fi: the released firmware ran Wi-Fi set-up (Improv) on the board's native USB
+  port, which the installer can't reach after flashing. It now runs on the UART port (the USB-to-serial chip,
+  labelled UART or COM), which stays connected through the restart. The installer waits up to 20 s for it, and the
+  installer page and hardware guide say which port to use.
+
 ## [0.1.1] - 2026-12-09
 
 ### Added

@@ -16,6 +16,12 @@ packages:
 
 improv_serial:
 
+# Improv (Wi-Fi set-up from the installer page) talks on the logger's port. Use the board's UART port (the USB-to-
+# serial chip, labelled UART or COM): it stays connected through the restart after flashing, so the installer can
+# ask for Wi-Fi straight away. On the native USB port the connection drops at that restart.
+logger:
+  hardware_uart: UART0
+
 api:
   encryption: {}
 
