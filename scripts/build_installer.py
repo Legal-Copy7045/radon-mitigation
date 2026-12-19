@@ -63,6 +63,7 @@ def main(factory: str, ota: str, out: str, esp_web_tools: bytes | None = None) -
         "version": version,
         "home_assistant_domain": "esphome",
         "new_install_prompt_erase": True,
+        "new_install_improv_wait_time": 20,  # seconds to wait for the new firmware to start and answer Improv
         "builds": [{
             "chipFamily": "ESP32-S3",
             "parts": [{"path": image, "offset": 0}],

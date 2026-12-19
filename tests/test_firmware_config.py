@@ -98,6 +98,7 @@ def test_manifest_offers_the_ota_image_with_its_md5(tmp_path, monkeypatch):
     m = json.loads((tmp_path / "site/manifest.json").read_text())
     v = (ROOT / "VERSION").read_text().strip()
     assert m["version"] == v
+    assert m["new_install_improv_wait_time"] == 20  # time for the new firmware to start and answer Improv
     (b,) = m["builds"]
     assert b["chipFamily"] == "ESP32-S3"  # what ESPHome's update check matches (ESPHOME_VARIANT)
     assert b["parts"] == [{"path": f"radon-fan-monitor-{v}.factory.bin", "offset": 0}]
@@ -128,6 +129,11 @@ def test_released_firmware_has_no_hotspot_and_a_bounded_key_window():
     assert not (c.get("wifi") or {}).get("ap")  # no open setup hotspot: Wi-Fi is set over USB (Improv)
     assert "web_server" not in [o["platform"] for o in c["ota"]]
     assert c["provisioning"]["timeout"] == "30min"  # the first client can set the API key only this long after start
+
+
+def test_released_firmware_sets_up_wifi_on_the_uart_port():
+    # Improv uses the logger's port; the UART bridge stays connected through the restart after flashing.
+    assert load("radon-fan-monitor-factory.yaml")["logger"]["hardware_uart"] == "UART0"
 
 
 def test_sensor_fault_makes_suction_and_the_alarm_unknown():

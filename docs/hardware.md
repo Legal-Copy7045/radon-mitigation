@@ -74,8 +74,9 @@ If the reading is positive with the fan running, the tubes are on the wrong port
 
 **From the web installer (easiest):**
 1. Open the installer page (GitHub Pages for this repository: `https://legal-copy7045.github.io/radon-mitigation/`)
-   in Chrome or Edge on a computer, plug the board in over USB-C and click *Connect and install*. Enter your Wi-Fi
-   details when asked. The released firmware has no setup hotspot: to change Wi-Fi later, plug it in over USB and
+   in Chrome or Edge on a computer, plug the board's **UART** USB-C port (labelled COM on some boards, not the one
+   labelled USB) into the computer and click *Connect and install*. Enter your Wi-Fi details when asked. If it
+   doesn't ask, you're on the other port: move the cable, click *Connect* again and choose *Configure Wi-Fi*. The released firmware has no setup hotspot: to change Wi-Fi later, plug it in over USB and
    run the installer again.
 2. Home Assistant discovers the device: add it in the **ESPHome** integration straight away. Home Assistant gives it
    its own API encryption key. The device accepts a new key only for 30 minutes after it starts, so if you miss
