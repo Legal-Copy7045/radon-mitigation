@@ -1,7 +1,7 @@
 // The regression's page stage: renders the device page, the Home Assistant card and the web-installer page in
 // Chromium at desktop (1280x900) and phone (390x844) sizes with made-up data, and checks each view: no console
 // errors, no sideways scroll, nothing wider than the page, buttons and stand-alone links at least 44x44 px on the
-// phone, the twin and chart drawn.
+// phone, the twin and chart drawn, and the device page's status banner matching the reading.
 //   node regression/page/run.mjs --junit <file>
 import { createRequire } from "node:module";
 import fs from "node:fs";
@@ -42,7 +42,8 @@ const cardPage = `<!DOCTYPE html><html><head><meta name="viewport" content="widt
 const installer = read("web/installer/index.html").replace(/__VERSION__/g, "0.1.0");
 
 const views = [
-  { name: "device page", html: devicePage, twin: "svg" },
+  { name: "device page", html: devicePage, twin: "svg", band: "ok" },
+  { name: "device page low suction", html: devicePage, twin: "svg", band: "low", history: { ...history, now: -20.4 } },
   { name: "HA card", html: cardPage, twin: "radon-manometer-card" },
   { name: "installer", html: installer, twin: null },
 ];
@@ -58,7 +59,7 @@ for (const v of views) {
     await page.route("**/*", (r) => {
       const u = r.request().url();
       if (u === "http://device.test/") return r.fulfill({ contentType: "text/html", body: v.html });
-      if (u.endsWith("/history.json")) return r.fulfill({ contentType: "application/json", body: JSON.stringify(history) });
+      if (u.endsWith("/history.json")) return r.fulfill({ contentType: "application/json", body: JSON.stringify(v.history || history) });
       if (u.endsWith("/firmware.json")) return r.fulfill({ contentType: "application/json", body: JSON.stringify(firmware) });
       if (u.includes("/esp-web-tools/")) return r.fulfill({ contentType: "text/javascript", body: "" }); // served from the site
       return r.abort();
@@ -77,13 +78,15 @@ for (const v of views) {
         .filter((x) => x.r.width < 44 || x.r.height < 44).map((x) => x.t);
       return { scroll: document.documentElement.scrollWidth > W + 1, wide, small,
                svg: els.filter((e) => e.tagName.toLowerCase() === "svg").length,
-               card: !!document.querySelector("radon-manometer-card") };
+               card: !!document.querySelector("radon-manometer-card"),
+               band: document.getElementById("band") ? document.getElementById("band").getAttribute("data-state") : null };
     });
     const add = (check, ok, detail) => cases.push({ name: `${v.name} ${size}: ${check}`, ok, detail });
     add("no console errors", errors.length === 0, errors.join("; ").slice(0, 300));
     add("no sideways scroll", !m.scroll && m.wide.length === 0, m.wide.slice(0, 5).join(", "));
     if (size === "phone") add("tap targets 44x44", m.small.length === 0, m.small.join(", "));
     if (v.twin) add("twin and chart drawn", m.svg >= 2, `svg elements: ${m.svg}`);
+    if (v.band) add("status banner matches the reading", m.band === v.band, `banner: ${m.band}, expected ${v.band}`);
     await page.close();
   }
 }
