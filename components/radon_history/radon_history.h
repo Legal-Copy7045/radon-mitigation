@@ -70,7 +70,17 @@ class RadonHistory final : public AsyncWebHandler, public Component {
     });
 #ifdef USE_UPDATE
     if (this->update_ != nullptr) {
-      this->update_->add_on_state_callback([this]() { this->snapshot_firmware_(); });
+      this->update_->add_on_state_callback([this]() {
+        // perform() only starts the install; a failed download or check puts the entity back to AVAILABLE.
+        if (this->installing_ && this->update_->state == update::UPDATE_STATE_INSTALLING)
+          this->install_started_ = true;
+        else if (this->installing_ && this->install_started_) {
+          this->installing_ = false;
+          this->install_started_ = false;
+          this->install_failed_ = true;
+        }
+        this->snapshot_firmware_();
+      });
       this->snapshot_firmware_();
     }
 #endif
@@ -85,6 +95,7 @@ class RadonHistory final : public AsyncWebHandler, public Component {
         this->update_->check();
       if (this->want_install_.exchange(false) && this->update_->state == update::UPDATE_STATE_AVAILABLE) {
         this->installing_ = true;
+        this->install_failed_ = false;
         this->snapshot_firmware_();
         this->update_->perform();  // downloads, checks the MD5, then restarts into the new firmware
       }
@@ -104,10 +115,6 @@ class RadonHistory final : public AsyncWebHandler, public Component {
     this->count_ = 0;
     {
       std::lock_guard<std::mutex> lock(this->buf_mutex_);
-      if (!this->saved_.empty()) {
-        this->saved_.clear();  // the clock never became valid before the first new point: the saved history can't be placed
-        this->saved_newest_ = 0;
-      }
       if (this->restored_newest_ != 0) {
         // The first new point after a restore: fill the periods the device was off (or starting) with gaps.
         const int64_t clock = this->clock_now_();
@@ -155,11 +162,12 @@ class RadonHistory final : public AsyncWebHandler, public Component {
       req->send(200, "application/json", body.c_str());
       return;
     }
-    if (!this->addressed_to_device_(req)) {
+    const bool fw_post = url == "/firmware/check" || url == "/firmware/install";
+    if (fw_post && !this->addressed_to_device_(req)) {
       req->send(403, "text/plain", "Use the device's own address");
       return;
     }
-    if (!req->get_header("X-Radon-Action").has_value()) {
+    if (fw_post && !req->get_header("X-Radon-Action").has_value()) {
       req->send(403, "text/plain", "Use the buttons on the device page");
       return;
     }
@@ -252,20 +260,43 @@ class RadonHistory final : public AsyncWebHandler, public Component {
 #endif
   }
 
-  // loop(): once the clock is set, put the saved history back if it is under 7 days old, so the page shows it at once.
+  // loop(): once the clock is set, put the saved history back if it is under 7 days old. Until then new points
+  // collect as usual (the clock can take minutes after a power cut, while the router starts); they are kept after the
+  // saved ones, with the time between shown as a gap. Seven days of new points make the saved history too old.
   void restore_saved_() {
     if (this->saved_.empty())
       return;
-    const int64_t clock = this->clock_now_();
-    if (clock == 0)
-      return;
     std::lock_guard<std::mutex> lock(this->buf_mutex_);
-    const int64_t age = clock - this->saved_newest_;
-    if (this->size_ == 0 && age >= 0 && age < int64_t(this->capacity_) * this->interval_s_) {
-      for (int16_t p : this->saved_)
-        this->push_locked_(p);
-      this->last_push_ms_ = millis() - static_cast<uint32_t>(age * 1000);
-      this->restored_newest_ = this->saved_newest_;
+    const int64_t clock = this->clock_now_();
+    if (clock == 0 && this->size_ < this->capacity_)
+      return;
+    const int64_t span = int64_t(this->capacity_) * this->interval_s_;
+    if (clock != 0 && this->size_ == 0) {
+      const int64_t age = clock - this->saved_newest_;
+      if (age >= 0 && age < span) {
+        for (int16_t p : this->saved_)
+          this->push_locked_(p);
+        this->last_push_ms_ = millis() - static_cast<uint32_t>(age * 1000);
+        this->restored_newest_ = this->saved_newest_;  // the first new point adds the gap
+      }
+    } else if (clock != 0) {
+      // New points came first: rebuild as saved, gap, new (oldest dropped past 7 days).
+      const int64_t newest_new = clock - static_cast<int64_t>((millis() - this->last_push_ms_) / 1000UL);
+      const int64_t oldest_new = newest_new - int64_t(this->size_ - 1) * this->interval_s_;
+      const int64_t between = oldest_new - this->saved_newest_;
+      if (between > 0 && between < span) {
+        std::vector<int16_t> all(this->saved_);
+        const int64_t slots = std::llround(double(between) / this->interval_s_) - 1;
+        all.insert(all.end(), static_cast<size_t>(std::clamp<int64_t>(slots, 0, this->capacity_)), GAP);
+        const uint16_t start = (this->head_ + this->capacity_ - this->size_) % this->capacity_;
+        for (uint16_t i = 0; i < this->size_; i++)
+          all.push_back(this->buf_[(start + i) % this->capacity_]);
+        const size_t from = all.size() > this->capacity_ ? all.size() - this->capacity_ : 0;
+        this->head_ = 0;
+        this->size_ = 0;
+        for (size_t i = from; i < all.size(); i++)
+          this->push_locked_(all[i]);
+      }
     }
     this->saved_.clear();
     this->saved_.shrink_to_fit();
@@ -326,6 +357,7 @@ class RadonHistory final : public AsyncWebHandler, public Component {
       default: break;
     }
     if (this->installing_) state = "installing";
+    else if (this->install_failed_ && this->update_->state == update::UPDATE_STATE_AVAILABLE) state = "failed";
     std::string j = "{\"current\":";
     append_json_string_(j, info.current_version);
     j += ",\"latest\":";
@@ -389,6 +421,8 @@ class RadonHistory final : public AsyncWebHandler, public Component {
   std::atomic<bool> want_check_{false};
   std::atomic<bool> want_install_{false};
   bool installing_{false};
+  bool install_started_{false};
+  bool install_failed_{false};
 #else
   bool has_update_() const { return false; }
 #endif

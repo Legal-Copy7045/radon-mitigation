@@ -30,3 +30,5 @@ UNIT-0029: "pytest:tests.test_firmware_config::test_device_history_survives_rest
 UNIT-0030: "pytest:tests.test_firmware_config::test_firmware_buttons_need_the_device_page_header"
 UNIT-0031: "node:test::the chart and the reading can be shown in other units"
 UNIT-0032: "node:test::Home Assistant readings in other units come back as pascals"
+UNIT-0033: "pytest:tests.test_firmware_config::test_saved_history_waits_for_the_clock_and_failed_installs_show"
+UNIT-0034: "pytest:tests.test_history_host::test_saved_history_is_restored_with_the_time_off_as_a_gap"

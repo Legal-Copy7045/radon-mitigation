@@ -23,6 +23,7 @@ automation:
           title: Radon system needs attention
           message: >-
             {% if trigger.entity_id.endswith('vacuum_lost') %}The radon fan isn't holding suction
-            (now {{ states('sensor.radon_fan_monitor_suction') }} Pa). Check the fan and its breaker.
+            (now {{ states('sensor.radon_fan_monitor_suction') }}
+            {{ state_attr('sensor.radon_fan_monitor_suction', 'unit_of_measurement') }}). Check the fan and its breaker.
             {% elif trigger.entity_id.endswith('sensor_fault') %}The radon monitor's pressure sensor has stopped reading.
             {% else %}The radon monitor has been offline for 30 minutes.{% endif %}

@@ -8,11 +8,18 @@ All notable changes to this project. Newest first; format from [Keep a Changelog
 - Units on the device page: show the reading and the history graph in Pa, in WC, mm WC, mbar or psi. The choice is
   remembered by each browser. The Home Assistant card takes the same choice as `unit:`.
 - The device keeps its 7-day history through restarts and power cuts: it saves it to flash every 30 minutes and
-  before a restart or update, and uses internet time (SNTP) to show the time it was off as a gap.
+  before a restart or update, and uses internet time (SNTP, `pool.ntp.org`) to show the time it was off as a gap.
+  If the internet is slow to come back after a power cut, new points collect meanwhile and join the saved ones once
+  the time is known.
 
 ### Fixed
 - The Home Assistant card read the suction wrongly when Home Assistant shows it in another unit (psi with US
-  units); it now converts back to pascals.
+  units); it now converts back to pascals. The example alert in `homeassistant/radon_fan_monitor.yaml` now names
+  the unit Home Assistant shows.
+- A firmware install that fails to download or check no longer leaves the device page stuck on "Installing": it
+  says it didn't work, and offers Try again.
+- The hardware guide said the device accepts a new API key only in its first 30 minutes; that applies to a device
+  without a key. Once it has one, only Home Assistant (which holds the key) can change it.
 
 ### Security
 - The device page's Check for updates and Install now need a header only the page itself sends, so another website

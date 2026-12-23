@@ -79,11 +79,14 @@ If the reading is positive with the fan running, the tubes are on the wrong port
    doesn't ask, you're on the other port: move the cable, click *Connect* again and choose *Configure Wi-Fi*. The released firmware has no setup hotspot: to change Wi-Fi later, plug it in over USB and
    run the installer again.
 2. Home Assistant discovers the device: add it in the **ESPHome** integration straight away. Home Assistant gives it
-   its own API encryption key. The device accepts a new key only for 30 minutes after it starts, so if you miss
-   that window, restart it (unplug it for a moment) and add it then. No ESPHome Device Builder is needed.
+   its own API encryption key. A device without a key accepts one only for 30 minutes after it starts, so if you
+   miss that window, restart it (unplug it for a moment) and add it then. Once it has a key, only a client that
+   holds that key (your Home Assistant) can change it. No ESPHome Device Builder is needed.
 3. Updates: when a new release is out, install it from the device's page (`http://radon-fan-monitor.local/` ->
    Firmware -> Install) or from Home Assistant (the device's **Firmware** update). The device downloads it from the
-   project's GitHub Pages site and restarts into it; your Wi-Fi, encryption key and settings are kept.
+   project's GitHub Pages site and restarts into it; your Wi-Fi, encryption key, settings and history are kept.
+4. The device takes the time from public internet time servers (SNTP, `pool.ntp.org`). It uses it only to place its
+   saved history after a restart or power cut; everything else works without it.
 
 **Or build it yourself (development):** copy `firmware/secrets.example.yaml` to `firmware/secrets.yaml`, fill in your Wi-Fi and fresh
 secrets (make a new API key with `openssl rand -base64 32`), and flash `firmware/radon-fan-monitor.yaml` once over

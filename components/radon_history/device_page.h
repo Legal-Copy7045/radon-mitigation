@@ -276,11 +276,15 @@ if (typeof module !== "undefined" && module.exports) module.exports = RadonManom
     var inst = document.getElementById("fw-install"), chk = document.getElementById("fw-check");
     box.style.display = "block";
     var cur = fw.current || "?";
-    inst.hidden = fw.state !== "available";
+    inst.hidden = fw.state !== "available" && fw.state !== "failed";
     chk.disabled = fw.state === "installing";
     if (fw.state === "available") {
       inst.textContent = "Install " + fw.latest;
       text.textContent = "Version " + cur + ". Version " + fw.latest + " is available" + (fw.summary ? ": " + fw.summary : ".");
+    } else if (fw.state === "failed") {
+      inst.textContent = "Try again";
+      text.textContent = "Installing " + fw.latest + " didn't work (the download or its check failed); version " + cur +
+        " is still running. Check the device's internet connection and try again.";
     } else if (fw.state === "installing") {
       text.textContent = "Installing " + (fw.latest || "") + (fw.progress >= 0 ? " (" + fw.progress + "%)" : "") +
         ". Don't unplug it: the device restarts when it's done.";

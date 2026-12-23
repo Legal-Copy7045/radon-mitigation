@@ -18,7 +18,7 @@
   match: ['^device:esphome-compile$', '^page:views:.*installer', '^unit:pytest:.*test_(released_firmware_has_no_secrets_and_updates_itself|manifest_offers_the_ota_image_with_its_md5|released_firmware_sets_up_wifi_on_the_uart_port|released_firmware_has_no_hotspot_and_a_bounded_key_window|installer_serves_its_own_checked_copy_of_esp_web_tools)']
   manual: [install from the web installer on a fresh board]
 - feature: Device page and 7-day history
-  match: ['^unit:node:', '^unit:pytest:.*test_(generated_web_files_are_current|web_server_cannot_take_firmware_uploads|device_history_survives_restarts_and_power_cuts|firmware_buttons_need_the_device_page_header)', '^page:views:.*device page']
+  match: ['^unit:node:', '^unit:pytest:.*test_(generated_web_files_are_current|web_server_cannot_take_firmware_uploads|device_history_survives_restarts_and_power_cuts|firmware_buttons_need_the_device_page_header|saved_history_waits_for_the_clock_and_failed_installs_show|saved_history_is_restored_with_the_time_off_as_a_gap)', '^page:views:.*device page']
   manual: [device page shows the manometer and history]
 - feature: Home Assistant manometer card
   match: ['^unit:node:', '^unit:pytest:.*test_generated_web_files_are_current', '^page:views:.*HA card']
