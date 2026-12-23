@@ -8,41 +8,100 @@ static const char DEVICE_PAGE[] = R"RADON(<!DOCTYPE html>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Radon fan monitor</title>
 <style>
-  body { font-family: system-ui, sans-serif; margin: 0; padding: 16px; background: #f5f5f5; color: #222; }
-  main { max-width: 860px; margin: 0 auto; display: grid; gap: 16px; grid-template-columns: 240px 1fr; }
-  section { background: #fff; border-radius: 8px; padding: 12px; box-shadow: 0 1px 3px rgba(0,0,0,.12); }
-  h1 { font-size: 20px; margin: 0 0 12px; max-width: 860px; margin-left: auto; margin-right: auto; }
-  h2 { font-size: 15px; margin: 0 0 8px; }
-  .note { font-size: 12px; color: #666; }
-  .range button { font: inherit; padding: 6px 12px; margin-right: 6px; border: 1px solid #bbb; border-radius: 4px; background: #fff; min-height: 44px; }
-  .range button[aria-pressed="true"] { background: #1e40af; color: #fff; border-color: #1e40af; }
-  .range { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 0; }
-  .range label { margin-left: auto; font-size: 14px; }
-  .range select { font: inherit; font-size: 16px; min-height: 44px; padding: 0 8px; margin-left: 6px; border: 1px solid #bbb; border-radius: 4px; background: #fff; }
-  #fw { grid-column: 1 / -1; display: none; }
-  #fw button { font: inherit; padding: 6px 14px; margin-right: 8px; min-height: 44px; border-radius: 4px; border: 1px solid #1e40af; background: #fff; color: #1e40af; }
-  #fw button.primary { background: #1e40af; color: #fff; }
-  #fw button:disabled { opacity: .5; }
-  @media (max-width: 640px) { main { grid-template-columns: 1fr; } #twin { max-width: 240px; margin: 0 auto; } }
+  * { box-sizing: border-box; }
+  body { font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; margin: 0; background: #fff; color: #111827; }
+  .wrap { max-width: 1120px; margin: 0 auto; padding: 0 24px; }
+  .band { color: #fff; background: #374151; padding: 28px 0 36px; transition: background .3s; }
+  .band[data-state="ok"] { background: #0f5c53; }
+  .band[data-state="low"] { background: #9f1d1d; }
+  .band[data-state="odd"] { background: #92400e; }
+  .band .wrap { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 20px 48px; }
+  .lead { flex: 1 1 420px; display: flex; flex-direction: column; gap: 10px; }
+  .meta { font-size: 15px; font-weight: 600; opacity: .9; }
+  h1 { margin: 0; font-size: clamp(32px, 5vw, 48px); font-weight: 800; line-height: 1.05; letter-spacing: -.02em; }
+  .lead p { margin: 0; font-size: 17px; line-height: 1.5; max-width: 560px; opacity: .95; }
+  .big { display: flex; flex-direction: column; align-items: flex-end; gap: 4px; }
+  #reading { font-size: clamp(56px, 8vw, 72px); font-weight: 800; line-height: 1; letter-spacing: -.03em; font-variant-numeric: tabular-nums; }
+  #reading small { font-size: 26px; font-weight: 600; margin-left: 6px; letter-spacing: 0; }
+  #reading2 { font-size: 16px; font-weight: 600; opacity: .9; }
+  main.wrap { display: flex; flex-direction: column; gap: 20px; padding-top: 24px; padding-bottom: 32px; }
+  .tiles { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
+  .tile, section { border: 1px solid #e5e7eb; border-radius: 16px; }
+  .tile { padding: 16px; }
+  .tile .k { color: #4b5563; font-size: 14px; font-weight: 600; }
+  .tile .v { font-size: 28px; font-weight: 800; font-variant-numeric: tabular-nums; }
+  .tile .s { color: #4b5563; font-size: 13px; }
+  .cols { display: grid; grid-template-columns: minmax(0, 240px) minmax(0, 1fr); gap: 20px; }
+  section { padding: 20px 24px; }
+  h2 { font-size: 16px; font-weight: 700; margin: 0 0 12px; }
+  #twin { max-width: 190px; margin: 0 auto; color: #111827; }
+  #chart { color: #111827; }
+  svg { display: block; width: 100%; height: auto; }
+  .note { font-size: 14px; color: #4b5563; line-height: 1.5; margin: 12px 0 0; }
+  .range { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin-bottom: 12px; }
+  .range h2 { margin: 0; }
+  .seg { display: inline-flex; border: 1px solid #d1d5db; border-radius: 10px; overflow: hidden; }
+  .seg button { font: inherit; font-size: 14px; font-weight: 600; padding: 0 16px; min-height: 44px; border: 0; background: #fff; color: #111827; cursor: pointer; }
+  .seg button[aria-pressed="true"] { background: #111827; color: #fff; font-weight: 700; }
+  .range label { margin-left: auto; display: inline-flex; align-items: center; gap: 8px; font-size: 14px; font-weight: 600; color: #4b5563; }
+  select { font: inherit; font-size: 16px; font-weight: 600; min-height: 44px; padding: 0 12px; border: 1px solid #d1d5db; border-radius: 10px; background: #fff; color: #111827; }
+  #fw { display: none; }
+  #fw .row { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 20px; }
+  #fw h2 { margin: 0; }
+  #fw-text { margin: 0; color: #4b5563; font-size: 15px; flex: 1 1 260px; }
+  #fw button { font: inherit; font-size: 14px; font-weight: 700; padding: 0 20px; min-height: 44px; border-radius: 10px; border: 1px solid #111827; background: #fff; color: #111827; cursor: pointer; }
+  #fw button.primary { background: #111827; color: #fff; }
+  #fw button:disabled { opacity: .5; cursor: default; }
+  button:focus-visible, select:focus-visible { outline: 3px solid #2563eb; outline-offset: 2px; }
+  @media (max-width: 760px) {
+    .wrap { padding: 0 16px; }
+    .band { padding: 24px 0 28px; }
+    .big { align-items: flex-start; }
+    .tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .tile .v { font-size: 22px; }
+    .cols { grid-template-columns: 1fr; }
+    section { padding: 16px; }
+    .range label { margin-left: 0; }
+  }
+  @media (prefers-reduced-motion: reduce) { .band { transition: none; } }
 </style>
 </head>
 <body>
-<h1>Radon fan monitor</h1>
-<main>
-  <section><h2>Now</h2><div id="twin"></div><p id="status" class="note"></p></section>
-  <section>
-    <h2>History</h2>
-    <div class="range"><button data-h="24" aria-pressed="true">24 hours</button><button data-h="168" aria-pressed="false">7 days</button>
-      <label>Units<select id="unit"><option value="pa">Pa</option><option value="inwc">in WC</option><option value="mmwc">mm WC</option><option value="mbar">mbar</option><option value="psi">psi</option></select></label></div>
-    <div id="chart"></div>
-    <p class="note">Five-minute averages kept on the device for 7 days, through restarts and power cuts (a power cut can
-      lose up to the last 30 minutes, and the time it was off shows as a gap). Home Assistant keeps the long-term
-      history. The units choice is remembered by this browser.</p>
-  </section>
+<header class="band" id="band" data-state="unknown">
+  <div class="wrap">
+    <div class="lead">
+      <span class="meta">Radon fan monitor · <span id="status">connecting</span></span>
+      <h1 id="headline">Connecting to the monitor</h1>
+      <p id="detail">The page fills in once the device answers.</p>
+    </div>
+    <div class="big" aria-live="polite"><div id="reading">–</div><div id="reading2"></div></div>
+  </div>
+</header>
+<main class="wrap">
+  <div class="tiles">
+    <div class="tile"><div class="k">Alarm below</div><div class="v" id="t-threshold">–</div><div class="s">suction, set in Home Assistant</div></div>
+    <div class="tile"><div class="k">24 h average</div><div class="v" id="t-avg">–</div><div class="s">five-minute averages</div></div>
+    <div class="tile"><div class="k">Weakest, 24 h</div><div class="v" id="t-weak">–</div><div class="s">closest to the alarm</div></div>
+    <div class="tile"><div class="k">Firmware</div><div class="v" id="t-fw">–</div><div class="s" id="t-fw-s">&nbsp;</div></div>
+  </div>
+  <div class="cols">
+    <section><h2>Manometer</h2><div id="twin"></div></section>
+    <section>
+      <div class="range"><h2>Suction history</h2>
+        <div class="seg" role="group" aria-label="Range"><button data-h="24" aria-pressed="true">24 hours</button><button data-h="168" aria-pressed="false">7 days</button></div>
+        <label>Units<select id="unit"><option value="pa">Pa</option><option value="inwc">in WC</option><option value="mmwc">mm WC</option><option value="mbar">mbar</option><option value="psi">psi</option></select></label></div>
+      <div id="chart"></div>
+      <p class="note">Five-minute averages kept on the device for 7 days, through restarts and power cuts (a power cut can
+        lose up to the last 30 minutes, and the time it was off shows as a gap). Home Assistant keeps the long-term
+        history. The units choice is remembered by this browser.</p>
+    </section>
+  </div>
   <section id="fw">
-    <h2>Firmware</h2>
-    <p id="fw-text"></p>
-    <button id="fw-check">Check for updates</button><button id="fw-install" class="primary" hidden>Install</button>
+    <div class="row">
+      <h2>Firmware</h2>
+      <p id="fw-text"></p>
+      <button id="fw-check">Check for updates</button><button id="fw-install" class="primary" hidden>Install</button>
+    </div>
     <p class="note">Installs only the released firmware published for this device. The device restarts when it's done;
       the same update also shows in Home Assistant.</p>
   </section>
@@ -102,56 +161,65 @@ var RadonManometer = (function () {
   function fmt(v, digits) { return (Math.round(v * Math.pow(10, digits)) / Math.pow(10, digits)).toFixed(digits); }
 
   // The manometer as an SVG string. opts: {threshold: Pa (positive number, alarm when suction is weaker),
-  // unit: display unit for the reading (a UNITS key; the scale stays in inches of water, like the real one)}
+  // unit: display unit for the reading (a UNITS key; the scale stays in inches of water, like the real one),
+  // color: the liquid's colour (default a dark teal), readout: false to leave the reading text off (the device
+  // page shows it larger elsewhere)}. Text uses currentColor, so it follows the page's or the card's text colour.
   function manometerSvg(pa, opts) {
     opts = opts || {};
     var lv = levels(pa);
-    var W = 220, H = 490;
-    var tubeL = 70, tubeR = 150, tubeW = 16;
+    var W = 220, H = opts.readout === false ? 450 : 490;
+    var tubeL = 70, tubeR = 150, tubeW = 14, r = (tubeR - tubeL) / 2;
     // The scale is compensated: its marks are at half the real spacing, so the pipe-side column reads the whole
     // difference while each column physically moves half of it. Drawn: both columns move halfPerIn px per scale inch.
     var zeroY = 200, halfPerIn = 34;
-    var top = 40, bottom = 430;
+    var top = 40, bend = 400;
     var pipeY = zeroY - lv.shown * halfPerIn;
     var roomY = zeroY + lv.shown * halfPerIn;
+    var font = ' font-family="system-ui, sans-serif"';
+    var u = opts.unit && UNITS[opts.unit] ? opts.unit : "pa";
+    var tube = 'M' + tubeL + ' ' + top + 'V' + bend + 'a' + r + ' ' + r + ' 0 0 0 ' + (2 * r) + ' 0V' + top;
     var s = [];
-    s.push('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="Manometer">');
-    // board
-    s.push('<rect x="88" y="' + (top - 10) + '" width="44" height="' + (zeroY - top + 30) + '" rx="3" fill="#fafafa" stroke="#bbb"/>');
-    // scale ticks
+    s.push('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="Manometer: ' +
+      (lv.valid ? formatPa(pa, u) : 'no reading') + '">');
+    // glass: a soft outer edge and a pale bore
+    s.push('<path d="' + tube + '" fill="none" stroke="#c9d3d1" stroke-opacity="0.6" stroke-width="' + (tubeW + 12) + '" stroke-linecap="round"/>');
+    s.push('<path d="' + tube + '" fill="none" stroke="#f8faf9" stroke-width="' + (tubeW + 4) + '" stroke-linecap="round"/>');
+    // liquid: from each column's level down round the bend
+    var liquid = !lv.valid ? '#9ca3af' : (opts.color || '#0f5c53');
+    s.push('<path class="liquid" d="M' + tubeL + ' ' + pipeY + 'V' + bend + 'a' + r + ' ' + r + ' 0 0 0 ' + (2 * r) + ' 0V' + roomY +
+      '" fill="none" stroke="' + liquid + '" stroke-width="' + tubeW + '" stroke-linecap="round"/>');
+    // the scale card between the tubes
+    s.push('<rect x="86" y="' + (top - 16) + '" width="48" height="' + (zeroY - top + 36) + '" rx="10" fill="#ffffff" stroke="#e5e7eb"/>');
     for (var i = 0; i <= SCALE_MAX_IN * 10 + 0.001; i++) {
       var y = zeroY - (i / 10) * halfPerIn;
       if (y < top) break;
-      var major = i % 10 === 0, mid = i % 5 === 0;
-      var len = major ? 12 : (mid ? 9 : 6);
-      s.push('<line x1="92" x2="' + (92 + len) + '" y1="' + y + '" y2="' + y + '" stroke="#222" stroke-width="' + (major ? 2 : 1) + '"/>');
-      s.push('<line x1="' + (128 - len) + '" x2="128" y1="' + y + '" y2="' + y + '" stroke="#222" stroke-width="' + (major ? 2 : 1) + '"/>');
-      if (major) s.push('<text x="110" y="' + (y + 4) + '" font-size="12" text-anchor="middle" font-family="sans-serif">' + (i / 10) + '</text>');
+      var major = i % 10 === 0, len = major ? 10 : 5;
+      var tick = major ? ' stroke="#111827" stroke-width="1.6" stroke-linecap="round"' : ' stroke="#c4c9d1" stroke-width="1"';
+      s.push('<line x1="92" x2="' + (92 + len) + '" y1="' + y + '" y2="' + y + '"' + tick + '/>');
+      s.push('<line x1="' + (128 - len) + '" x2="128" y1="' + y + '" y2="' + y + '"' + tick + '/>');
+      if (major) s.push('<text x="110" y="' + (y + 4) + '" font-size="12" font-weight="700" fill="#111827" text-anchor="middle"' + font + '>' + (i / 10) + '</text>');
     }
-    s.push('<text x="110" y="' + (top - 16) + '" font-size="10" text-anchor="middle" font-family="sans-serif">.1&quot; WC/DIV</text>');
+    // the pipe-side level, pointed at on the scale
+    if (lv.valid) s.push('<path d="M134 ' + pipeY + 'l8-6v12z" fill="' + liquid + '"/>');
     // threshold mark
     if (typeof opts.threshold === "number" && isFinite(opts.threshold) && opts.threshold > 0) {
       var ty = zeroY - Math.min(paToInWc(opts.threshold), SCALE_MAX_IN) * halfPerIn;
-      s.push('<line x1="40" x2="180" y1="' + ty + '" y2="' + ty + '" stroke="#d32f2f" stroke-dasharray="5 4" stroke-width="1.5"/>');
-      s.push('<text x="182" y="' + (ty + 4) + '" font-size="10" fill="#d32f2f" font-family="sans-serif">alarm</text>');
+      s.push('<line x1="46" x2="178" y1="' + ty + '" y2="' + ty + '" stroke="#d32f2f" stroke-dasharray="4 4" stroke-width="1.5"/>');
+      s.push('<rect x="0" y="' + (ty - 10) + '" width="44" height="20" rx="10" fill="#fef2f2"/>');
+      s.push('<text x="22" y="' + (ty + 4) + '" font-size="11" font-weight="700" fill="#b91c1c" text-anchor="middle"' + font + '>alarm</text>');
     }
-    // glass tubes
-    var bend = bottom - 30;
-    s.push('<path d="M' + tubeL + ' ' + top + ' V' + bend + ' A' + ((tubeR - tubeL) / 2) + ' ' + ((tubeR - tubeL) / 2) + ' 0 0 0 ' + tubeR + ' ' + bend + ' V' + top +
-      '" fill="none" stroke="#cfd8dc" stroke-width="' + (tubeW + 4) + '" stroke-linecap="round"/>');
-    // liquid: from each column's level down round the bend
-    var liquid = lv.valid ? '#1e40af' : '#90a4ae';
-    s.push('<path class="liquid" d="M' + tubeL + ' ' + pipeY + ' V' + bend + ' A' + ((tubeR - tubeL) / 2) + ' ' + ((tubeR - tubeL) / 2) + ' 0 0 0 ' + tubeR + ' ' + bend + ' V' + roomY +
-      '" fill="none" stroke="' + liquid + '" stroke-width="' + tubeW + '"/>');
     // labels
-    s.push('<text x="' + tubeL + '" y="' + (top - 16) + '" font-size="10" text-anchor="middle" font-family="sans-serif">pipe</text>');
-    s.push('<text x="' + tubeR + '" y="' + (top - 16) + '" font-size="10" text-anchor="middle" font-family="sans-serif">room</text>');
-    var u = opts.unit && UNITS[opts.unit] ? opts.unit : "pa";
-    var readout = !lv.valid ? 'no reading' : u === "inwc" ? formatPa(pa, "inwc") :
-      formatPa(pa, u) + '  ·  ' + fmt(lv.inches, 2) + '&quot; WC';
-    s.push('<text x="110" y="' + (H - 6) + '" font-size="14" text-anchor="middle" font-family="sans-serif" font-weight="bold">' + readout + '</text>');
-    if (lv.overRange) s.push('<text x="110" y="' + (top + 10) + '" font-size="11" fill="#d32f2f" text-anchor="middle" font-family="sans-serif">beyond scale</text>');
-    if (lv.reversed) s.push('<text x="110" y="' + (zeroY + 40) + '" font-size="11" fill="#d32f2f" text-anchor="middle" font-family="sans-serif">reads positive: tubes swapped?</text>');
+    s.push('<g fill="currentColor" fill-opacity="0.75" font-size="12" font-weight="600" text-anchor="middle"' + font + '>' +
+      '<text x="' + tubeL + '" y="14">pipe</text><text x="110" y="14">in WC</text><text x="' + tubeR + '" y="14">room</text></g>');
+    if (opts.readout !== false) {
+      var readout = !lv.valid ? 'no reading' : u === "inwc" ? formatPa(pa, "inwc") :
+        formatPa(pa, u) + '  ·  ' + fmt(lv.inches, 2) + '&quot; WC';
+      s.push('<text x="110" y="' + (H - 6) + '" font-size="15" text-anchor="middle" fill="currentColor"' + font + ' font-weight="700">' + readout + '</text>');
+    } else if (!lv.valid) {
+      s.push('<text x="110" y="' + (zeroY + 60) + '" font-size="12" fill="#b91c1c" text-anchor="middle"' + font + '>no reading</text>');
+    }
+    if (lv.overRange) s.push('<text x="110" y="' + (zeroY + 40) + '" font-size="11" fill="#b91c1c" text-anchor="middle"' + font + '>beyond scale</text>');
+    if (lv.reversed) s.push('<text x="110" y="' + (zeroY + 40) + '" font-size="11" fill="#b91c1c" text-anchor="middle"' + font + '>reads positive: tubes swapped?</text>');
     s.push('</svg>');
     return s.join("");
   }
@@ -168,7 +236,8 @@ var RadonManometer = (function () {
   }
 
   // points: [{t: ms since epoch, pa: number|null}], oldest first.
-  // opts: {threshold: Pa, hours, width, height, now, unit: display unit (a UNITS key, default Pa)}
+  // opts: {threshold: Pa, hours, width, height, now, unit: display unit (a UNITS key, default Pa),
+  //        color: the line's colour (default currentColor)}
   function chartSvg(points, opts) {
     opts = opts || {};
     var W = opts.width || 600, H = opts.height || 220;
@@ -191,26 +260,29 @@ var RadonManometer = (function () {
     function x(t) { return padL + (t - t0) / span * (W - padL - padR); }
     function y(v) { return padT + (maxPa - v) / (maxPa - minPa) * (H - padT - padB); }
     var s = [];
-    s.push('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="Suction history">');
+    s.push('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="Suction history" font-family="system-ui, sans-serif">');
+    // the alarm zone: suction weaker than the threshold
+    if (opts.threshold) s.push('<rect x="' + padL + '" y="' + padT + '" width="' + (W - padL - padR) + '" height="' + Math.max(0, y(-opts.threshold) - padT) +
+      '" fill="#d32f2f" fill-opacity="0.07"/>');
     for (var i = 0; lo + i * step <= hi + step * 1e-6; i++) {
       var v = lo + i * step, yv = y(v * k.per), label = (Math.abs(v) < step * 1e-6 ? 0 : v).toFixed(digits);
-      s.push('<line x1="' + padL + '" x2="' + (W - padR) + '" y1="' + yv + '" y2="' + yv + '" stroke="#e0e0e0"/>');
-      s.push('<text x="' + (padL - 4) + '" y="' + (yv + 4) + '" font-size="10" text-anchor="end" font-family="sans-serif">' + label + '</text>');
+      s.push('<line x1="' + padL + '" x2="' + (W - padR) + '" y1="' + yv + '" y2="' + yv + '" stroke="currentColor" stroke-opacity="0.1"/>');
+      s.push('<text x="' + (padL - 4) + '" y="' + (yv + 4) + '" font-size="11" text-anchor="end" fill="currentColor" fill-opacity="0.7">' + label + '</text>');
     }
-    s.push('<text x="4" y="10" font-size="10" font-family="sans-serif">' + k.name.replace('"', '&quot;') + '</text>');
+    s.push('<text x="4" y="11" font-size="11" font-weight="600" fill="currentColor" fill-opacity="0.7">' + k.name.replace('"', '&quot;') + '</text>');
     var hours = opts.hours || 24, tickH = hours <= 24 ? 6 : 24;
     for (var h = 0; h <= hours; h += tickH) {
       var tx = x(t0 + h * 3600 * 1000);
       var label = h === hours ? 'now' : '-' + (hours - h) + 'h';
-      s.push('<text x="' + tx + '" y="' + (H - 6) + '" font-size="10" text-anchor="middle" font-family="sans-serif">' + label + '</text>');
+      s.push('<text x="' + tx + '" y="' + (H - 6) + '" font-size="11" text-anchor="middle" fill="currentColor" fill-opacity="0.7">' + label + '</text>');
     }
     if (opts.threshold) {
       s.push('<line x1="' + padL + '" x2="' + (W - padR) + '" y1="' + y(-opts.threshold) + '" y2="' + y(-opts.threshold) +
-        '" stroke="#d32f2f" stroke-dasharray="5 4"/>');
+        '" stroke="#d32f2f" stroke-width="1.5" stroke-dasharray="5 4"/>');
     }
     // the line, broken at gaps (null values or more than 3 intervals apart)
     var seg = [], prev = null, gap = opts.gapMs || 20 * 60 * 1000;
-    function flush() { if (seg.length > 1) s.push('<polyline fill="none" stroke="#1e40af" stroke-width="1.8" points="' + seg.join(" ") + '"/>'); seg = []; }
+    function flush() { if (seg.length > 1) s.push('<polyline fill="none" stroke="' + (opts.color || 'currentColor') + '" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round" points="' + seg.join(" ") + '"/>'); seg = []; }
     points.forEach(function (p) {
       if (p.t < t0) return;
       if (p.pa === null || !isFinite(p.pa)) { flush(); prev = null; return; }
@@ -219,7 +291,7 @@ var RadonManometer = (function () {
       prev = p.t;
     });
     flush();
-    if (!vals.length) s.push('<text x="' + (W / 2) + '" y="' + (H / 2) + '" font-size="13" text-anchor="middle" font-family="sans-serif" fill="#777">no history yet</text>');
+    if (!vals.length) s.push('<text x="' + (W / 2) + '" y="' + (H / 2) + '" font-size="13" text-anchor="middle" fill="currentColor" fill-opacity="0.6">no history yet</text>');
     s.push('</svg>');
     return s.join("");
   }
@@ -249,23 +321,68 @@ if (typeof module !== "undefined" && module.exports) module.exports = RadonManom
     try { localStorage.setItem("radon-unit", unit); } catch (e) {}
     render();
   });
+  var M = RadonManometer, COLORS = { ok: "#0f5c53", low: "#9f1d1d", odd: "#92400e", unknown: "#6b7280" };
+  function num(pa, u) { var k = M.UNITS[u] || M.UNITS.pa; return M.fromPa(pa, u).toFixed(k.digits).replace("-", "\u2212"); }
+  function text(pa, u) { return num(pa, u) + " " + (M.UNITS[u] || M.UNITS.pa).name; }
+  function setText(id, t) { document.getElementById(id).textContent = t; }
+  // The banner: what the reading means, in words. It follows the latest reading; Home Assistant's Vacuum lost
+  // alarm waits for the alarm delay before it turns on.
+  function band(now, threshold) {
+    var b = document.getElementById("band"), state, head, detail;
+    if (now === null || !isFinite(now)) {
+      state = "unknown"; head = "No reading from the sensor";
+      detail = "The sensor isn't answering. Check its four wires; Home Assistant shows Pressure sensor fault if it stays this way.";
+    } else if (now > 0) {
+      state = "odd"; head = "The reading is positive";
+      detail = "A working system reads as suction (negative). The tubes may be on the wrong sensor ports.";
+    } else if (threshold && -now < threshold) {
+      state = "low"; head = "Suction is low: check the fan";
+      detail = "Suction is weaker than the alarm line of " + text(-threshold, unit) + ". If it stays there, Vacuum lost turns on in Home Assistant.";
+    } else {
+      state = "ok"; head = "Your radon fan is working";
+      detail = threshold ? "Suction is well past the alarm line of " + text(-threshold, unit) + "." : "The fan is holding suction under the slab.";
+    }
+    b.setAttribute("data-state", state);
+    setText("headline", head);
+    setText("detail", detail);
+    return COLORS[state];
+  }
   function render() {
     if (!last) return;
-    document.getElementById("twin").innerHTML = RadonManometer.manometerSvg(last.now === null ? NaN : last.now, { threshold: last.threshold, unit: unit });
-    document.getElementById("chart").innerHTML = RadonManometer.chartSvg(RadonManometer.devicePoints(last), { threshold: last.threshold, hours: hours, unit: unit,
-      width: Math.max(300, Math.round(document.getElementById("chart").clientWidth)), height: 240 });
+    var now = last.now, thr = last.threshold, color = band(now, thr);
+    var r = document.getElementById("reading");
+    if (now === null || !isFinite(now)) { r.textContent = "\u2013"; setText("reading2", "no reading"); }
+    else {
+      r.textContent = num(now, unit);
+      var sm = document.createElement("small"); sm.textContent = (M.UNITS[unit] || M.UNITS.pa).name; r.appendChild(sm);
+      setText("reading2", unit === "inwc" ? text(now, "pa") : text(now, "inwc"));
+    }
+    setText("t-threshold", thr ? text(thr, unit) : "\u2013");
+    var day = last.pa.slice(-Math.round(86400 / (last.interval_s || 300))).filter(function (v) { return v !== null && isFinite(v); });
+    if (day.length) {
+      var sum = 0, weak = -Infinity;
+      day.forEach(function (v) { sum += v; if (v > weak) weak = v; });
+      setText("t-avg", text(sum / day.length, unit));
+      setText("t-weak", text(weak, unit));
+    } else { setText("t-avg", "\u2013"); setText("t-weak", "\u2013"); }
+    document.getElementById("twin").innerHTML = M.manometerSvg(now === null ? NaN : now, { threshold: thr, unit: unit, color: color, readout: false });
+    document.getElementById("chart").innerHTML = M.chartSvg(M.devicePoints(last), { threshold: thr, hours: hours, unit: unit,
+      width: Math.max(300, Math.round(document.getElementById("chart").clientWidth)), height: 260 });
   }
   function load() {
     fetch("/history.json", { cache: "no-store" }).then(function (r) { return r.json(); }).then(function (h) {
       last = h;
-      document.getElementById("status").textContent = "Updated " + new Date().toLocaleTimeString();
+      setText("status", "updated " + new Date().toLocaleTimeString([], { hour: "numeric", minute: "2-digit" }));
       render();
-    }).catch(function () { document.getElementById("status").textContent = "Can't reach the device"; });
+    }).catch(function () {
+      setText("status", "can't reach the device");
+      if (!last) { setText("headline", "Can't reach the monitor"); setText("detail", "Check it has power and is on your Wi-Fi, then reload this page."); }
+    });
   }
-  Array.prototype.forEach.call(document.querySelectorAll(".range button"), function (b) {
+  Array.prototype.forEach.call(document.querySelectorAll(".seg button"), function (b) {
     b.addEventListener("click", function () {
       hours = +b.getAttribute("data-h");
-      Array.prototype.forEach.call(document.querySelectorAll(".range button"), function (o) { o.setAttribute("aria-pressed", o === b ? "true" : "false"); });
+      Array.prototype.forEach.call(document.querySelectorAll(".seg button"), function (o) { o.setAttribute("aria-pressed", o === b ? "true" : "false"); });
       render();
     });
   });
@@ -276,6 +393,8 @@ if (typeof module !== "undefined" && module.exports) module.exports = RadonManom
     var inst = document.getElementById("fw-install"), chk = document.getElementById("fw-check");
     box.style.display = "block";
     var cur = fw.current || "?";
+    setText("t-fw", cur);
+    setText("t-fw-s", { available: "update available", failed: "update didn't install", installing: "installing", current: "up to date" }[fw.state] || "not checked yet");
     inst.hidden = fw.state !== "available" && fw.state !== "failed";
     chk.disabled = fw.state === "installing";
     if (fw.state === "available") {
@@ -304,6 +423,7 @@ if (typeof module !== "undefined" && module.exports) module.exports = RadonManom
       fwRender();
       if (was && was.state === "installing" && j.state !== "installing") location.reload();
     }).catch(function () {
+      if (!fw) setText("t-fw-s", "updates not in this build");
       if (fw && fw.state === "installing") document.getElementById("fw-text").textContent = "Restarting into the new firmware...";
     });
   }

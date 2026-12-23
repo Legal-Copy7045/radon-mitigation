@@ -2,6 +2,17 @@
 
 All notable changes to this project. Newest first; format from [Keep a Changelog](https://keepachangelog.com).
 
+## [0.1.4] - 2026-12-23
+
+### Changed
+- A modern look for the device page: a status banner says in words whether the fan is working (green), suction is
+  low (red), the reading is positive (amber) or there is no reading (grey), with the reading large beside it. Tiles
+  show the alarm line, the 24-hour average and weakest reading, and the firmware version. It works on a phone.
+- The manometer is redrawn with the same U-tube and compensated scale, in a cleaner style. Its liquid follows the
+  banner's colour on the device page. The Home Assistant card uses the new manometer and graph too, and follows the
+  dashboard's light or dark theme.
+- The history graph shades the alarm zone.
+
 ## [0.1.3] - 2026-12-23
 
 ### Added

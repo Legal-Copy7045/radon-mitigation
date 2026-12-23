@@ -20,7 +20,7 @@ class RadonManometerCard extends HTMLElement {
       this.attachShadow({ mode: "open" }).innerHTML =
         '<ha-card><style>.wrap{display:grid;grid-template-columns:1fr;gap:8px;padding:0 16px 16px}' +
         '.twin{width:100%;max-width:200px;margin:0 auto}' +
-        'svg{width:100%;height:auto;color:var(--primary-text-color)} svg text{fill:var(--primary-text-color)}</style>' +
+        'svg{width:100%;height:auto;color:var(--primary-text-color)}</style>' +
         '<h1 class="card-header"></h1><div class="wrap"><div class="twin"></div><div class="chart"></div></div></ha-card>';
     }
     this.shadowRoot.querySelector(".card-header").textContent = this._config.title;
