@@ -44,6 +44,8 @@ const installer = read("web/installer/index.html").replace(/__VERSION__/g, "0.1.
 const views = [
   { name: "device page", html: devicePage, twin: "svg", band: "ok" },
   { name: "device page low suction", html: devicePage, twin: "svg", band: "low", history: { ...history, now: -20.4 } },
+  { name: "device page fan stopped near zero", html: devicePage, twin: "svg", band: "low", history: { ...history, now: 1.2 } },
+  { name: "device page connection lost", html: devicePage, twin: "svg", band: "unknown", dropAfter: 1 },
   { name: "HA card", html: cardPage, twin: "radon-manometer-card" },
   { name: "installer", html: installer, twin: null },
 ];
@@ -54,10 +56,13 @@ for (const v of views) {
   for (const [size, viewport] of Object.entries(sizes)) {
     const page = await browser.newPage({ viewport });
     const errors = [];
-    page.on("console", (m) => m.type() === "error" && errors.push(m.text()));
+    // the connection-lost view drops /history.json on purpose: its failed loads are expected
+    page.on("console", (m) => m.type() === "error" && !(v.dropAfter !== undefined && m.text().startsWith("Failed to load resource")) && errors.push(m.text()));
     page.on("pageerror", (e) => errors.push(String(e)));
+    let served = 0;
     await page.route("**/*", (r) => {
       const u = r.request().url();
+      if (u.endsWith("/history.json") && v.dropAfter !== undefined && served++ >= v.dropAfter) return r.abort();
       if (u === "http://device.test/") return r.fulfill({ contentType: "text/html", body: v.html });
       if (u.endsWith("/history.json")) return r.fulfill({ contentType: "application/json", body: JSON.stringify(v.history || history) });
       if (u.endsWith("/firmware.json")) return r.fulfill({ contentType: "application/json", body: JSON.stringify(firmware) });
@@ -66,6 +71,7 @@ for (const v of views) {
     });
     await page.goto("http://device.test/");
     await page.waitForTimeout(700);
+    if (v.dropAfter !== undefined) await page.waitForTimeout(21000);  // two missed 10-second updates
     const m = await page.evaluate(() => {
       const all = (root) => [...root.querySelectorAll("*")].flatMap((e) => [e, ...(e.shadowRoot ? all(e.shadowRoot) : [])]);
       const els = all(document);

@@ -115,6 +115,8 @@ var RadonManometer = (function () {
 
   var PA_PER_INWC = 249.0889; // 1 inch of water column, in pascals
   var SCALE_MAX_IN = 4.5;     // an Easy-Read style radon manometer: 0 - 4.5" WC, 0.1" per division
+  // A stopped fan reads near zero, a little either side; only a reading clearly above zero means swapped tubes.
+  var POSITIVE_PA = 10;
 
   function paToInWc(pa) { return pa / PA_PER_INWC; }
   function inWcToPa(inches) { return inches * PA_PER_INWC; }
@@ -145,7 +147,7 @@ var RadonManometer = (function () {
       return { valid: false, inches: 0, shown: 0, pipeRise: 0, roomDrop: 0, overRange: false, reversed: false };
     }
     var suction = -paToInWc(pa);
-    var reversed = suction < 0;
+    var reversed = pa > POSITIVE_PA;
     var shown = Math.min(Math.max(suction, 0), max);
     return {
       valid: true,
@@ -304,14 +306,14 @@ var RadonManometer = (function () {
     return out;
   }
 
-  return { PA_PER_INWC: PA_PER_INWC, SCALE_MAX_IN: SCALE_MAX_IN, paToInWc: paToInWc, inWcToPa: inWcToPa,
+  return { PA_PER_INWC: PA_PER_INWC, SCALE_MAX_IN: SCALE_MAX_IN, POSITIVE_PA: POSITIVE_PA, paToInWc: paToInWc, inWcToPa: inWcToPa,
     UNITS: UNITS, fromPa: fromPa, formatPa: formatPa, haToPa: haToPa, niceStep: niceStep,
     levels: levels, manometerSvg: manometerSvg, chartSvg: chartSvg, devicePoints: devicePoints };
 })();
 if (typeof module !== "undefined" && module.exports) module.exports = RadonManometer;
 
 (function () {
-  var hours = 24, last = null, unit = "pa";
+  var hours = 24, last = null, unit = "pa", misses = 0, lastOk = "";
   try { unit = localStorage.getItem("radon-unit") || "pa"; } catch (e) {}
   if (!RadonManometer.UNITS[unit]) unit = "pa";
   var unitSel = document.getElementById("unit");
@@ -332,7 +334,7 @@ if (typeof module !== "undefined" && module.exports) module.exports = RadonManom
     if (now === null || !isFinite(now)) {
       state = "unknown"; head = "No reading from the sensor";
       detail = "The sensor isn't answering. Check its four wires; Home Assistant shows Pressure sensor fault if it stays this way.";
-    } else if (now > 0) {
+    } else if (now > M.POSITIVE_PA) {
       state = "odd"; head = "The reading is positive";
       detail = "A working system reads as suction (negative). The tubes may be on the wrong sensor ports.";
     } else if (threshold && -now < threshold) {
@@ -347,8 +349,18 @@ if (typeof module !== "undefined" && module.exports) module.exports = RadonManom
     setText("detail", detail);
     return COLORS[state];
   }
+  // Two missed updates in a row (about 20 s): say so, rather than keep showing the last good state.
+  function lost() {
+    document.getElementById("band").setAttribute("data-state", "unknown");
+    setText("headline", "Can't reach the monitor");
+    setText("detail", (lastOk ? "The last reading was at " + lastOk + ". " : "") +
+      "Check it has power and is on your Wi-Fi; this page carries on trying.");
+    setText("reading", "\u2013");
+    setText("reading2", "no connection");
+  }
   function render() {
     if (!last) return;
+    if (misses >= 2) { lost(); return; }
     var now = last.now, thr = last.threshold, color = band(now, thr);
     var r = document.getElementById("reading");
     if (now === null || !isFinite(now)) { r.textContent = "\u2013"; setText("reading2", "no reading"); }
@@ -358,7 +370,9 @@ if (typeof module !== "undefined" && module.exports) module.exports = RadonManom
       setText("reading2", unit === "inwc" ? text(now, "pa") : text(now, "inwc"));
     }
     setText("t-threshold", thr ? text(thr, unit) : "\u2013");
-    var day = last.pa.slice(-Math.round(86400 / (last.interval_s || 300))).filter(function (v) { return v !== null && isFinite(v); });
+    var since = Date.now() - 86400000;  // by time, so history restored after a long power cut isn't counted as today's
+    var day = M.devicePoints(last).filter(function (p) { return p.t >= since && p.pa !== null && isFinite(p.pa); })
+      .map(function (p) { return p.pa; });
     if (day.length) {
       var sum = 0, weak = -Infinity;
       day.forEach(function (v) { sum += v; if (v > weak) weak = v; });
@@ -370,13 +384,19 @@ if (typeof module !== "undefined" && module.exports) module.exports = RadonManom
       width: Math.max(300, Math.round(document.getElementById("chart").clientWidth)), height: 260 });
   }
   function load() {
-    fetch("/history.json", { cache: "no-store" }).then(function (r) { return r.json(); }).then(function (h) {
+    fetch("/history.json", { cache: "no-store" }).then(function (r) {
+      if (!r.ok) throw 0;
+      return r.json();
+    }).then(function (h) {
       last = h;
-      setText("status", "updated " + new Date().toLocaleTimeString([], { hour: "numeric", minute: "2-digit" }));
+      misses = 0;
+      lastOk = new Date().toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
+      setText("status", "updated " + lastOk);
       render();
     }).catch(function () {
+      misses++;
       setText("status", "can't reach the device");
-      if (!last) { setText("headline", "Can't reach the monitor"); setText("detail", "Check it has power and is on your Wi-Fi, then reload this page."); }
+      if (!last || misses >= 2) lost();
     });
   }
   Array.prototype.forEach.call(document.querySelectorAll(".seg button"), function (b) {

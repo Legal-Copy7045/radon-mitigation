@@ -106,7 +106,7 @@
 <script>
 /*__MANOMETER_JS__*/
 (function () {
-  var hours = 24, last = null, unit = "pa";
+  var hours = 24, last = null, unit = "pa", misses = 0, lastOk = "";
   try { unit = localStorage.getItem("radon-unit") || "pa"; } catch (e) {}
   if (!RadonManometer.UNITS[unit]) unit = "pa";
   var unitSel = document.getElementById("unit");
@@ -127,7 +127,7 @@
     if (now === null || !isFinite(now)) {
       state = "unknown"; head = "No reading from the sensor";
       detail = "The sensor isn't answering. Check its four wires; Home Assistant shows Pressure sensor fault if it stays this way.";
-    } else if (now > 0) {
+    } else if (now > M.POSITIVE_PA) {
       state = "odd"; head = "The reading is positive";
       detail = "A working system reads as suction (negative). The tubes may be on the wrong sensor ports.";
     } else if (threshold && -now < threshold) {
@@ -142,8 +142,18 @@
     setText("detail", detail);
     return COLORS[state];
   }
+  // Two missed updates in a row (about 20 s): say so, rather than keep showing the last good state.
+  function lost() {
+    document.getElementById("band").setAttribute("data-state", "unknown");
+    setText("headline", "Can't reach the monitor");
+    setText("detail", (lastOk ? "The last reading was at " + lastOk + ". " : "") +
+      "Check it has power and is on your Wi-Fi; this page carries on trying.");
+    setText("reading", "\u2013");
+    setText("reading2", "no connection");
+  }
   function render() {
     if (!last) return;
+    if (misses >= 2) { lost(); return; }
     var now = last.now, thr = last.threshold, color = band(now, thr);
     var r = document.getElementById("reading");
     if (now === null || !isFinite(now)) { r.textContent = "\u2013"; setText("reading2", "no reading"); }
@@ -153,7 +163,9 @@
       setText("reading2", unit === "inwc" ? text(now, "pa") : text(now, "inwc"));
     }
     setText("t-threshold", thr ? text(thr, unit) : "\u2013");
-    var day = last.pa.slice(-Math.round(86400 / (last.interval_s || 300))).filter(function (v) { return v !== null && isFinite(v); });
+    var since = Date.now() - 86400000;  // by time, so history restored after a long power cut isn't counted as today's
+    var day = M.devicePoints(last).filter(function (p) { return p.t >= since && p.pa !== null && isFinite(p.pa); })
+      .map(function (p) { return p.pa; });
     if (day.length) {
       var sum = 0, weak = -Infinity;
       day.forEach(function (v) { sum += v; if (v > weak) weak = v; });
@@ -165,13 +177,19 @@
       width: Math.max(300, Math.round(document.getElementById("chart").clientWidth)), height: 260 });
   }
   function load() {
-    fetch("/history.json", { cache: "no-store" }).then(function (r) { return r.json(); }).then(function (h) {
+    fetch("/history.json", { cache: "no-store" }).then(function (r) {
+      if (!r.ok) throw 0;
+      return r.json();
+    }).then(function (h) {
       last = h;
-      setText("status", "updated " + new Date().toLocaleTimeString([], { hour: "numeric", minute: "2-digit" }));
+      misses = 0;
+      lastOk = new Date().toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
+      setText("status", "updated " + lastOk);
       render();
     }).catch(function () {
+      misses++;
       setText("status", "can't reach the device");
-      if (!last) { setText("headline", "Can't reach the monitor"); setText("detail", "Check it has power and is on your Wi-Fi, then reload this page."); }
+      if (!last || misses >= 2) lost();
     });
   }
   Array.prototype.forEach.call(document.querySelectorAll(".seg button"), function (b) {

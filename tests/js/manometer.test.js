@@ -72,3 +72,10 @@ test("Home Assistant readings in other units come back as pascals", () => {
   assert.equal(M.haToPa(-170, "Pa"), -170);
   assert.equal(M.haToPa(-170, undefined), -170);
 });
+
+test("a stopped fan reading just above zero is not called swapped tubes", () => {
+  assert.equal(M.levels(3).reversed, false);
+  assert.equal(M.levels(3).shown, 0);
+  assert.doesNotMatch(M.manometerSvg(3), /tubes swapped/);
+  assert.match(M.manometerSvg(40), /tubes swapped/);
+});

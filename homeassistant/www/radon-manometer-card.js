@@ -7,6 +7,8 @@ var RadonManometer = (function () {
 
   var PA_PER_INWC = 249.0889; // 1 inch of water column, in pascals
   var SCALE_MAX_IN = 4.5;     // an Easy-Read style radon manometer: 0 - 4.5" WC, 0.1" per division
+  // A stopped fan reads near zero, a little either side; only a reading clearly above zero means swapped tubes.
+  var POSITIVE_PA = 10;
 
   function paToInWc(pa) { return pa / PA_PER_INWC; }
   function inWcToPa(inches) { return inches * PA_PER_INWC; }
@@ -37,7 +39,7 @@ var RadonManometer = (function () {
       return { valid: false, inches: 0, shown: 0, pipeRise: 0, roomDrop: 0, overRange: false, reversed: false };
     }
     var suction = -paToInWc(pa);
-    var reversed = suction < 0;
+    var reversed = pa > POSITIVE_PA;
     var shown = Math.min(Math.max(suction, 0), max);
     return {
       valid: true,
@@ -196,7 +198,7 @@ var RadonManometer = (function () {
     return out;
   }
 
-  return { PA_PER_INWC: PA_PER_INWC, SCALE_MAX_IN: SCALE_MAX_IN, paToInWc: paToInWc, inWcToPa: inWcToPa,
+  return { PA_PER_INWC: PA_PER_INWC, SCALE_MAX_IN: SCALE_MAX_IN, POSITIVE_PA: POSITIVE_PA, paToInWc: paToInWc, inWcToPa: inWcToPa,
     UNITS: UNITS, fromPa: fromPa, formatPa: formatPa, haToPa: haToPa, niceStep: niceStep,
     levels: levels, manometerSvg: manometerSvg, chartSvg: chartSvg, devicePoints: devicePoints };
 })();
