@@ -86,11 +86,13 @@
     <section>
       <div class="range"><h2>Suction history</h2>
         <div class="seg" role="group" aria-label="Range"><button data-h="24" aria-pressed="true">24 hours</button><button data-h="168" aria-pressed="false">7 days</button></div>
+        <div class="seg"><button id="zoom" aria-pressed="false" title="Fit the graph to the readings, so small changes show">Zoom to readings</button></div>
         <label>Units<select id="unit"><option value="pa">Pa</option><option value="inwc">in WC</option><option value="mmwc">mm WC</option><option value="mbar">mbar</option><option value="psi">psi</option></select></label></div>
       <div id="chart"></div>
       <p class="note">Five-minute averages kept on the device for 7 days, through restarts and power cuts (a power cut can
         lose up to the last 30 minutes, and the time it was off shows as a gap). Home Assistant keeps the long-term
-        history. The units choice is remembered by this browser.</p>
+        history. Zoom to readings fits the graph to the readings so small changes show; the alarm line then appears only
+      if it's in range. The units and zoom choices are remembered by this browser.</p>
     </section>
   </div>
   <section id="fw">
@@ -111,6 +113,16 @@
   if (!RadonManometer.UNITS[unit]) unit = "pa";
   var unitSel = document.getElementById("unit");
   unitSel.value = unit;
+  var zoom = false;
+  try { zoom = localStorage.getItem("radon-zoom") === "1"; } catch (e) {}
+  var zoomBtn = document.getElementById("zoom");
+  zoomBtn.setAttribute("aria-pressed", zoom ? "true" : "false");
+  zoomBtn.addEventListener("click", function () {
+    zoom = !zoom;
+    zoomBtn.setAttribute("aria-pressed", zoom ? "true" : "false");
+    try { localStorage.setItem("radon-zoom", zoom ? "1" : "0"); } catch (e) {}
+    render();
+  });
   unitSel.addEventListener("change", function () {
     unit = unitSel.value;
     try { localStorage.setItem("radon-unit", unit); } catch (e) {}
@@ -173,7 +185,7 @@
       setText("t-weak", text(weak, unit));
     } else { setText("t-avg", "\u2013"); setText("t-weak", "\u2013"); }
     document.getElementById("twin").innerHTML = M.manometerSvg(now === null ? NaN : now, { threshold: thr, unit: unit, color: color, readout: false });
-    document.getElementById("chart").innerHTML = M.chartSvg(M.devicePoints(last), { threshold: thr, hours: hours, unit: unit,
+    document.getElementById("chart").innerHTML = M.chartSvg(M.devicePoints(last), { threshold: thr, hours: hours, unit: unit, zoom: zoom,
       width: Math.max(300, Math.round(document.getElementById("chart").clientWidth)), height: 260 });
   }
   function load() {
@@ -192,10 +204,10 @@
       if (!last || misses >= 2) lost();
     });
   }
-  Array.prototype.forEach.call(document.querySelectorAll(".seg button"), function (b) {
+  Array.prototype.forEach.call(document.querySelectorAll(".seg button[data-h]"), function (b) {
     b.addEventListener("click", function () {
       hours = +b.getAttribute("data-h");
-      Array.prototype.forEach.call(document.querySelectorAll(".seg button"), function (o) { o.setAttribute("aria-pressed", o === b ? "true" : "false"); });
+      Array.prototype.forEach.call(document.querySelectorAll(".seg button[data-h]"), function (o) { o.setAttribute("aria-pressed", o === b ? "true" : "false"); });
       render();
     });
   });

@@ -4,6 +4,7 @@
 //   threshold_entity: number.radon_fan_monitor_vacuum_alarm_threshold  (default)
 //   hours: 24                                                        (default)
 //   unit: pa | inwc | mmwc | mbar | psi                               (default pa: the reading and graph units)
+//   zoom: false                                                       (true: fit the graph to the readings)
 class RadonManometerCard extends HTMLElement {
   setConfig(config) {
     this._config = Object.assign({
@@ -11,6 +12,7 @@ class RadonManometerCard extends HTMLElement {
       threshold_entity: "number.radon_fan_monitor_vacuum_alarm_threshold",
       hours: 24,
       unit: "pa",
+      zoom: false,
       title: "Radon system suction",
     }, config || {});
     if (!(this._config.hours > 0)) throw new Error("hours must be a positive number");
@@ -68,7 +70,7 @@ class RadonManometerCard extends HTMLElement {
 
   _drawChart() {
     this.shadowRoot.querySelector(".chart").innerHTML =
-      RadonManometer.chartSvg(this._points, { threshold: this._threshold, hours: this._config.hours, unit: this._config.unit, gapMs: 30 * 60 * 1000, width: 440, height: 200 });
+      RadonManometer.chartSvg(this._points, { threshold: this._threshold, hours: this._config.hours, unit: this._config.unit, zoom: !!this._config.zoom, gapMs: 30 * 60 * 1000, width: 440, height: 200 });
   }
 
   getCardSize() { return 5; }

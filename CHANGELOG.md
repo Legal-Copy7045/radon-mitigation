@@ -2,6 +2,14 @@
 
 All notable changes to this project. Newest first; format from [Keep a Changelog](https://keepachangelog.com).
 
+## [0.1.5] - 2026-12-23
+
+### Added
+- **Zoom to readings** on the device page: fits the history graph to the readings shown, so small changes are
+  visible (for example −175 to −160 Pa instead of −200 to 0). The alarm line shows only when it is in range, and
+  the alarm zone is still shaded when the readings are in it. Each browser remembers the choice. The Home Assistant
+  card takes the same choice as `zoom: true`.
+
 ## [0.1.4] - 2026-12-23
 
 ### Changed
