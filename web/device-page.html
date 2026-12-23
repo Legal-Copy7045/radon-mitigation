@@ -5,41 +5,100 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Radon fan monitor</title>
 <style>
-  body { font-family: system-ui, sans-serif; margin: 0; padding: 16px; background: #f5f5f5; color: #222; }
-  main { max-width: 860px; margin: 0 auto; display: grid; gap: 16px; grid-template-columns: 240px 1fr; }
-  section { background: #fff; border-radius: 8px; padding: 12px; box-shadow: 0 1px 3px rgba(0,0,0,.12); }
-  h1 { font-size: 20px; margin: 0 0 12px; max-width: 860px; margin-left: auto; margin-right: auto; }
-  h2 { font-size: 15px; margin: 0 0 8px; }
-  .note { font-size: 12px; color: #666; }
-  .range button { font: inherit; padding: 6px 12px; margin-right: 6px; border: 1px solid #bbb; border-radius: 4px; background: #fff; min-height: 44px; }
-  .range button[aria-pressed="true"] { background: #1e40af; color: #fff; border-color: #1e40af; }
-  .range { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 0; }
-  .range label { margin-left: auto; font-size: 14px; }
-  .range select { font: inherit; font-size: 16px; min-height: 44px; padding: 0 8px; margin-left: 6px; border: 1px solid #bbb; border-radius: 4px; background: #fff; }
-  #fw { grid-column: 1 / -1; display: none; }
-  #fw button { font: inherit; padding: 6px 14px; margin-right: 8px; min-height: 44px; border-radius: 4px; border: 1px solid #1e40af; background: #fff; color: #1e40af; }
-  #fw button.primary { background: #1e40af; color: #fff; }
-  #fw button:disabled { opacity: .5; }
-  @media (max-width: 640px) { main { grid-template-columns: 1fr; } #twin { max-width: 240px; margin: 0 auto; } }
+  * { box-sizing: border-box; }
+  body { font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; margin: 0; background: #fff; color: #111827; }
+  .wrap { max-width: 1120px; margin: 0 auto; padding: 0 24px; }
+  .band { color: #fff; background: #374151; padding: 28px 0 36px; transition: background .3s; }
+  .band[data-state="ok"] { background: #0f5c53; }
+  .band[data-state="low"] { background: #9f1d1d; }
+  .band[data-state="odd"] { background: #92400e; }
+  .band .wrap { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 20px 48px; }
+  .lead { flex: 1 1 420px; display: flex; flex-direction: column; gap: 10px; }
+  .meta { font-size: 15px; font-weight: 600; opacity: .9; }
+  h1 { margin: 0; font-size: clamp(32px, 5vw, 48px); font-weight: 800; line-height: 1.05; letter-spacing: -.02em; }
+  .lead p { margin: 0; font-size: 17px; line-height: 1.5; max-width: 560px; opacity: .95; }
+  .big { display: flex; flex-direction: column; align-items: flex-end; gap: 4px; }
+  #reading { font-size: clamp(56px, 8vw, 72px); font-weight: 800; line-height: 1; letter-spacing: -.03em; font-variant-numeric: tabular-nums; }
+  #reading small { font-size: 26px; font-weight: 600; margin-left: 6px; letter-spacing: 0; }
+  #reading2 { font-size: 16px; font-weight: 600; opacity: .9; }
+  main.wrap { display: flex; flex-direction: column; gap: 20px; padding-top: 24px; padding-bottom: 32px; }
+  .tiles { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
+  .tile, section { border: 1px solid #e5e7eb; border-radius: 16px; }
+  .tile { padding: 16px; }
+  .tile .k { color: #4b5563; font-size: 14px; font-weight: 600; }
+  .tile .v { font-size: 28px; font-weight: 800; font-variant-numeric: tabular-nums; }
+  .tile .s { color: #4b5563; font-size: 13px; }
+  .cols { display: grid; grid-template-columns: minmax(0, 240px) minmax(0, 1fr); gap: 20px; }
+  section { padding: 20px 24px; }
+  h2 { font-size: 16px; font-weight: 700; margin: 0 0 12px; }
+  #twin { max-width: 190px; margin: 0 auto; color: #111827; }
+  #chart { color: #111827; }
+  svg { display: block; width: 100%; height: auto; }
+  .note { font-size: 14px; color: #4b5563; line-height: 1.5; margin: 12px 0 0; }
+  .range { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin-bottom: 12px; }
+  .range h2 { margin: 0; }
+  .seg { display: inline-flex; border: 1px solid #d1d5db; border-radius: 10px; overflow: hidden; }
+  .seg button { font: inherit; font-size: 14px; font-weight: 600; padding: 0 16px; min-height: 44px; border: 0; background: #fff; color: #111827; cursor: pointer; }
+  .seg button[aria-pressed="true"] { background: #111827; color: #fff; font-weight: 700; }
+  .range label { margin-left: auto; display: inline-flex; align-items: center; gap: 8px; font-size: 14px; font-weight: 600; color: #4b5563; }
+  select { font: inherit; font-size: 16px; font-weight: 600; min-height: 44px; padding: 0 12px; border: 1px solid #d1d5db; border-radius: 10px; background: #fff; color: #111827; }
+  #fw { display: none; }
+  #fw .row { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 20px; }
+  #fw h2 { margin: 0; }
+  #fw-text { margin: 0; color: #4b5563; font-size: 15px; flex: 1 1 260px; }
+  #fw button { font: inherit; font-size: 14px; font-weight: 700; padding: 0 20px; min-height: 44px; border-radius: 10px; border: 1px solid #111827; background: #fff; color: #111827; cursor: pointer; }
+  #fw button.primary { background: #111827; color: #fff; }
+  #fw button:disabled { opacity: .5; cursor: default; }
+  button:focus-visible, select:focus-visible { outline: 3px solid #2563eb; outline-offset: 2px; }
+  @media (max-width: 760px) {
+    .wrap { padding: 0 16px; }
+    .band { padding: 24px 0 28px; }
+    .big { align-items: flex-start; }
+    .tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .tile .v { font-size: 22px; }
+    .cols { grid-template-columns: 1fr; }
+    section { padding: 16px; }
+    .range label { margin-left: 0; }
+  }
+  @media (prefers-reduced-motion: reduce) { .band { transition: none; } }
 </style>
 </head>
 <body>
-<h1>Radon fan monitor</h1>
-<main>
-  <section><h2>Now</h2><div id="twin"></div><p id="status" class="note"></p></section>
-  <section>
-    <h2>History</h2>
-    <div class="range"><button data-h="24" aria-pressed="true">24 hours</button><button data-h="168" aria-pressed="false">7 days</button>
-      <label>Units<select id="unit"><option value="pa">Pa</option><option value="inwc">in WC</option><option value="mmwc">mm WC</option><option value="mbar">mbar</option><option value="psi">psi</option></select></label></div>
-    <div id="chart"></div>
-    <p class="note">Five-minute averages kept on the device for 7 days, through restarts and power cuts (a power cut can
-      lose up to the last 30 minutes, and the time it was off shows as a gap). Home Assistant keeps the long-term
-      history. The units choice is remembered by this browser.</p>
-  </section>
+<header class="band" id="band" data-state="unknown">
+  <div class="wrap">
+    <div class="lead">
+      <span class="meta">Radon fan monitor · <span id="status">connecting</span></span>
+      <h1 id="headline">Connecting to the monitor</h1>
+      <p id="detail">The page fills in once the device answers.</p>
+    </div>
+    <div class="big" aria-live="polite"><div id="reading">–</div><div id="reading2"></div></div>
+  </div>
+</header>
+<main class="wrap">
+  <div class="tiles">
+    <div class="tile"><div class="k">Alarm below</div><div class="v" id="t-threshold">–</div><div class="s">suction, set in Home Assistant</div></div>
+    <div class="tile"><div class="k">24 h average</div><div class="v" id="t-avg">–</div><div class="s">five-minute averages</div></div>
+    <div class="tile"><div class="k">Weakest, 24 h</div><div class="v" id="t-weak">–</div><div class="s">closest to the alarm</div></div>
+    <div class="tile"><div class="k">Firmware</div><div class="v" id="t-fw">–</div><div class="s" id="t-fw-s">&nbsp;</div></div>
+  </div>
+  <div class="cols">
+    <section><h2>Manometer</h2><div id="twin"></div></section>
+    <section>
+      <div class="range"><h2>Suction history</h2>
+        <div class="seg" role="group" aria-label="Range"><button data-h="24" aria-pressed="true">24 hours</button><button data-h="168" aria-pressed="false">7 days</button></div>
+        <label>Units<select id="unit"><option value="pa">Pa</option><option value="inwc">in WC</option><option value="mmwc">mm WC</option><option value="mbar">mbar</option><option value="psi">psi</option></select></label></div>
+      <div id="chart"></div>
+      <p class="note">Five-minute averages kept on the device for 7 days, through restarts and power cuts (a power cut can
+        lose up to the last 30 minutes, and the time it was off shows as a gap). Home Assistant keeps the long-term
+        history. The units choice is remembered by this browser.</p>
+    </section>
+  </div>
   <section id="fw">
-    <h2>Firmware</h2>
-    <p id="fw-text"></p>
-    <button id="fw-check">Check for updates</button><button id="fw-install" class="primary" hidden>Install</button>
+    <div class="row">
+      <h2>Firmware</h2>
+      <p id="fw-text"></p>
+      <button id="fw-check">Check for updates</button><button id="fw-install" class="primary" hidden>Install</button>
+    </div>
     <p class="note">Installs only the released firmware published for this device. The device restarts when it's done;
       the same update also shows in Home Assistant.</p>
   </section>
@@ -47,7 +106,7 @@
 <script>
 /*__MANOMETER_JS__*/
 (function () {
-  var hours = 24, last = null, unit = "pa";
+  var hours = 24, last = null, unit = "pa", misses = 0, lastOk = "";
   try { unit = localStorage.getItem("radon-unit") || "pa"; } catch (e) {}
   if (!RadonManometer.UNITS[unit]) unit = "pa";
   var unitSel = document.getElementById("unit");
@@ -57,23 +116,86 @@
     try { localStorage.setItem("radon-unit", unit); } catch (e) {}
     render();
   });
+  var M = RadonManometer, COLORS = { ok: "#0f5c53", low: "#9f1d1d", odd: "#92400e", unknown: "#6b7280" };
+  function num(pa, u) { var k = M.UNITS[u] || M.UNITS.pa; return M.fromPa(pa, u).toFixed(k.digits).replace("-", "\u2212"); }
+  function text(pa, u) { return num(pa, u) + " " + (M.UNITS[u] || M.UNITS.pa).name; }
+  function setText(id, t) { document.getElementById(id).textContent = t; }
+  // The banner: what the reading means, in words. It follows the latest reading; Home Assistant's Vacuum lost
+  // alarm waits for the alarm delay before it turns on.
+  function band(now, threshold) {
+    var b = document.getElementById("band"), state, head, detail;
+    if (now === null || !isFinite(now)) {
+      state = "unknown"; head = "No reading from the sensor";
+      detail = "The sensor isn't answering. Check its four wires; Home Assistant shows Pressure sensor fault if it stays this way.";
+    } else if (now > M.POSITIVE_PA) {
+      state = "odd"; head = "The reading is positive";
+      detail = "A working system reads as suction (negative). The tubes may be on the wrong sensor ports.";
+    } else if (threshold && -now < threshold) {
+      state = "low"; head = "Suction is low: check the fan";
+      detail = "Suction is weaker than the alarm line of " + text(-threshold, unit) + ". If it stays there, Vacuum lost turns on in Home Assistant.";
+    } else {
+      state = "ok"; head = "Your radon fan is working";
+      detail = threshold ? "Suction is well past the alarm line of " + text(-threshold, unit) + "." : "The fan is holding suction under the slab.";
+    }
+    b.setAttribute("data-state", state);
+    setText("headline", head);
+    setText("detail", detail);
+    return COLORS[state];
+  }
+  // Two missed updates in a row (about 20 s): say so, rather than keep showing the last good state.
+  function lost() {
+    document.getElementById("band").setAttribute("data-state", "unknown");
+    setText("headline", "Can't reach the monitor");
+    setText("detail", (lastOk ? "The last reading was at " + lastOk + ". " : "") +
+      "Check it has power and is on your Wi-Fi; this page carries on trying.");
+    setText("reading", "\u2013");
+    setText("reading2", "no connection");
+  }
   function render() {
     if (!last) return;
-    document.getElementById("twin").innerHTML = RadonManometer.manometerSvg(last.now === null ? NaN : last.now, { threshold: last.threshold, unit: unit });
-    document.getElementById("chart").innerHTML = RadonManometer.chartSvg(RadonManometer.devicePoints(last), { threshold: last.threshold, hours: hours, unit: unit,
-      width: Math.max(300, Math.round(document.getElementById("chart").clientWidth)), height: 240 });
+    if (misses >= 2) { lost(); return; }
+    var now = last.now, thr = last.threshold, color = band(now, thr);
+    var r = document.getElementById("reading");
+    if (now === null || !isFinite(now)) { r.textContent = "\u2013"; setText("reading2", "no reading"); }
+    else {
+      r.textContent = num(now, unit);
+      var sm = document.createElement("small"); sm.textContent = (M.UNITS[unit] || M.UNITS.pa).name; r.appendChild(sm);
+      setText("reading2", unit === "inwc" ? text(now, "pa") : text(now, "inwc"));
+    }
+    setText("t-threshold", thr ? text(thr, unit) : "\u2013");
+    var since = Date.now() - 86400000;  // by time, so history restored after a long power cut isn't counted as today's
+    var day = M.devicePoints(last).filter(function (p) { return p.t >= since && p.pa !== null && isFinite(p.pa); })
+      .map(function (p) { return p.pa; });
+    if (day.length) {
+      var sum = 0, weak = -Infinity;
+      day.forEach(function (v) { sum += v; if (v > weak) weak = v; });
+      setText("t-avg", text(sum / day.length, unit));
+      setText("t-weak", text(weak, unit));
+    } else { setText("t-avg", "\u2013"); setText("t-weak", "\u2013"); }
+    document.getElementById("twin").innerHTML = M.manometerSvg(now === null ? NaN : now, { threshold: thr, unit: unit, color: color, readout: false });
+    document.getElementById("chart").innerHTML = M.chartSvg(M.devicePoints(last), { threshold: thr, hours: hours, unit: unit,
+      width: Math.max(300, Math.round(document.getElementById("chart").clientWidth)), height: 260 });
   }
   function load() {
-    fetch("/history.json", { cache: "no-store" }).then(function (r) { return r.json(); }).then(function (h) {
+    fetch("/history.json", { cache: "no-store" }).then(function (r) {
+      if (!r.ok) throw 0;
+      return r.json();
+    }).then(function (h) {
       last = h;
-      document.getElementById("status").textContent = "Updated " + new Date().toLocaleTimeString();
+      misses = 0;
+      lastOk = new Date().toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
+      setText("status", "updated " + lastOk);
       render();
-    }).catch(function () { document.getElementById("status").textContent = "Can't reach the device"; });
+    }).catch(function () {
+      misses++;
+      setText("status", "can't reach the device");
+      if (!last || misses >= 2) lost();
+    });
   }
-  Array.prototype.forEach.call(document.querySelectorAll(".range button"), function (b) {
+  Array.prototype.forEach.call(document.querySelectorAll(".seg button"), function (b) {
     b.addEventListener("click", function () {
       hours = +b.getAttribute("data-h");
-      Array.prototype.forEach.call(document.querySelectorAll(".range button"), function (o) { o.setAttribute("aria-pressed", o === b ? "true" : "false"); });
+      Array.prototype.forEach.call(document.querySelectorAll(".seg button"), function (o) { o.setAttribute("aria-pressed", o === b ? "true" : "false"); });
       render();
     });
   });
@@ -84,6 +206,8 @@
     var inst = document.getElementById("fw-install"), chk = document.getElementById("fw-check");
     box.style.display = "block";
     var cur = fw.current || "?";
+    setText("t-fw", cur);
+    setText("t-fw-s", { available: "update available", failed: "update didn't install", installing: "installing", current: "up to date" }[fw.state] || "not checked yet");
     inst.hidden = fw.state !== "available" && fw.state !== "failed";
     chk.disabled = fw.state === "installing";
     if (fw.state === "available") {
@@ -112,6 +236,7 @@
       fwRender();
       if (was && was.state === "installing" && j.state !== "installing") location.reload();
     }).catch(function () {
+      if (!fw) setText("t-fw-s", "updates not in this build");
       if (fw && fw.state === "installing") document.getElementById("fw-text").textContent = "Restarting into the new firmware...";
     });
   }
