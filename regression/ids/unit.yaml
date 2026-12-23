@@ -33,3 +33,4 @@ UNIT-0032: "node:test::Home Assistant readings in other units come back as pasca
 UNIT-0033: "pytest:tests.test_firmware_config::test_saved_history_waits_for_the_clock_and_failed_installs_show"
 UNIT-0034: "pytest:tests.test_history_host::test_saved_history_is_restored_with_the_time_off_as_a_gap"
 UNIT-0035: "node:test::a stopped fan reading just above zero is not called swapped tubes"
+UNIT-0036: "node:test::zoom fits the graph to the readings and leaves out an alarm line outside them"
