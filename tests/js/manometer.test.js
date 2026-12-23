@@ -91,3 +91,12 @@ test("zoom fits the graph to the readings and leaves out an alarm line outside t
   const weak = M.chartSvg([{ t: now - 300000, pa: -60 }, { t: now, pa: -40 }], { threshold: 50, now, zoom: true });
   assert.match(weak, /stroke-dasharray="5 4"/);
 });
+
+test("the 1-hour view labels the time axis in minutes", () => {
+  const now = Date.UTC(2026, 0, 1);
+  const pts = [-170, -168].map((pa, i) => ({ t: now - (1 - i) * 600000, pa }));
+  const ticks = (M.chartSvg(pts, { hours: 1, now }).match(/text-anchor="middle"[^>]*>[^<]*/g) || []).map((x) => x.split(">")[1]);
+  assert.deepEqual(ticks, ["-60m", "-45m", "-30m", "-15m", "now"]);
+  const day = (M.chartSvg(pts, { hours: 24, now }).match(/text-anchor="middle"[^>]*>[^<]*/g) || []).map((x) => x.split(">")[1]);
+  assert.deepEqual(day, ["-24h", "-18h", "-12h", "-6h", "now"]);
+});

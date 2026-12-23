@@ -2,6 +2,13 @@
 
 All notable changes to this project. Newest first; format from [Keep a Changelog](https://keepachangelog.com).
 
+## [0.1.6] - 2026-12-23
+
+### Added
+- A **1 hour** range on the device page, beside 24 hours and 7 days, with the time axis in minutes. It shows the
+  device's five-minute averages plus the readings the page fetches every 10 seconds while it is open, so the last
+  hour fills in with detail the longer the page stays open. The Home Assistant card already takes `hours: 1`.
+
 ## [0.1.5] - 2026-12-23
 
 ### Added

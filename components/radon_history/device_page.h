@@ -88,13 +88,13 @@ static const char DEVICE_PAGE[] = R"RADON(<!DOCTYPE html>
     <section><h2>Manometer</h2><div id="twin"></div></section>
     <section>
       <div class="range"><h2>Suction history</h2>
-        <div class="seg" role="group" aria-label="Range"><button data-h="24" aria-pressed="true">24 hours</button><button data-h="168" aria-pressed="false">7 days</button></div>
+        <div class="seg" role="group" aria-label="Range"><button data-h="1" aria-pressed="false">1 hour</button><button data-h="24" aria-pressed="true">24 hours</button><button data-h="168" aria-pressed="false">7 days</button></div>
         <div class="seg"><button id="zoom" aria-pressed="false" title="Fit the graph to the readings, so small changes show">Zoom to readings</button></div>
         <label>Units<select id="unit"><option value="pa">Pa</option><option value="inwc">in WC</option><option value="mmwc">mm WC</option><option value="mbar">mbar</option><option value="psi">psi</option></select></label></div>
       <div id="chart"></div>
       <p class="note">Five-minute averages kept on the device for 7 days, through restarts and power cuts (a power cut can
         lose up to the last 30 minutes, and the time it was off shows as a gap). Home Assistant keeps the long-term
-        history. Zoom to readings fits the graph to the readings so small changes show; the alarm line then appears only
+        history. The 1-hour view adds the readings this page has fetched every 10 seconds while it's open. Zoom to readings fits the graph to the readings so small changes show; the alarm line then appears only
       if it's in range. The units and zoom choices are remembered by this browser.</p>
     </section>
   </div>
@@ -290,10 +290,10 @@ var RadonManometer = (function () {
       s.push('<text x="' + (padL - 4) + '" y="' + (yv + 4) + '" font-size="11" text-anchor="end" fill="currentColor" fill-opacity="0.7">' + label + '</text>');
     }
     s.push('<text x="4" y="11" font-size="11" font-weight="600" fill="currentColor" fill-opacity="0.7">' + k.name.replace('"', '&quot;') + '</text>');
-    var hours = opts.hours || 24, tickH = hours <= 24 ? 6 : 24;
-    for (var h = 0; h <= hours; h += tickH) {
-      var tx = x(t0 + h * 3600 * 1000);
-      var label = h === hours ? 'now' : '-' + (hours - h) + 'h';
+    var hours = opts.hours || 24, tickH = hours <= 1 ? 0.25 : hours <= 24 ? 6 : 24;
+    for (var h = 0; h <= hours + 1e-9; h += tickH) {
+      var tx = x(t0 + h * 3600 * 1000), ago = hours - h;
+      var label = ago < 1e-9 ? 'now' : hours <= 1 ? '-' + Math.round(ago * 60) + 'm' : '-' + ago + 'h';
       s.push('<text x="' + tx + '" y="' + (H - 6) + '" font-size="11" text-anchor="middle" fill="currentColor" fill-opacity="0.7">' + label + '</text>');
     }
     if (thIn) {
@@ -386,6 +386,15 @@ if (typeof module !== "undefined" && module.exports) module.exports = RadonManom
     setText("reading", "\u2013");
     setText("reading2", "no connection");
   }
+  // For the 1-hour view, the readings this page has fetched (every 10 s) join the device's five-minute averages,
+  // so the last hour has detail; the device keeps only the averages, so a freshly opened page fills in as it runs.
+  var live = [];
+  function chartPoints() {
+    var pts = M.devicePoints(last);
+    if (hours > 1) return pts;
+    var since = live.length ? live[0].t : Infinity;
+    return pts.filter(function (p) { return p.t < since; }).concat(live);
+  }
   function render() {
     if (!last) return;
     if (misses >= 2) { lost(); return; }
@@ -408,7 +417,7 @@ if (typeof module !== "undefined" && module.exports) module.exports = RadonManom
       setText("t-weak", text(weak, unit));
     } else { setText("t-avg", "\u2013"); setText("t-weak", "\u2013"); }
     document.getElementById("twin").innerHTML = M.manometerSvg(now === null ? NaN : now, { threshold: thr, unit: unit, color: color, readout: false });
-    document.getElementById("chart").innerHTML = M.chartSvg(M.devicePoints(last), { threshold: thr, hours: hours, unit: unit, zoom: zoom,
+    document.getElementById("chart").innerHTML = M.chartSvg(chartPoints(), { threshold: thr, hours: hours, unit: unit, zoom: zoom,
       width: Math.max(300, Math.round(document.getElementById("chart").clientWidth)), height: 260 });
   }
   function load() {
@@ -417,6 +426,8 @@ if (typeof module !== "undefined" && module.exports) module.exports = RadonManom
       return r.json();
     }).then(function (h) {
       last = h;
+      if (h.now !== null && isFinite(h.now)) live.push({ t: Date.now(), pa: h.now });
+      while (live.length && live[0].t < Date.now() - 3600000) live.shift();
       misses = 0;
       lastOk = new Date().toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
       setText("status", "updated " + lastOk);
