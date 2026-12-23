@@ -78,6 +78,7 @@ class RadonHistory final : public AsyncWebHandler, public Component {
           this->installing_ = false;
           this->install_started_ = false;
           this->install_failed_ = true;
+          this->failed_version_ = this->update_->update_info.latest_version;
         }
         this->snapshot_firmware_();
       });
@@ -91,8 +92,11 @@ class RadonHistory final : public AsyncWebHandler, public Component {
   void loop() override {
 #ifdef USE_UPDATE
     if (this->update_ != nullptr) {
-      if (this->want_check_.exchange(false))
+      if (this->want_check_.exchange(false)) {
+        this->install_failed_ = false;  // a new check starts afresh (it may publish nothing if the fetch fails)
+        this->snapshot_firmware_();
         this->update_->check();
+      }
       if (this->want_install_.exchange(false) && this->update_->state == update::UPDATE_STATE_AVAILABLE) {
         this->installing_ = true;
         this->install_failed_ = false;
@@ -357,7 +361,9 @@ class RadonHistory final : public AsyncWebHandler, public Component {
       default: break;
     }
     if (this->installing_) state = "installing";
-    else if (this->install_failed_ && this->update_->state == update::UPDATE_STATE_AVAILABLE) state = "failed";
+    else if (this->install_failed_ && this->update_->state == update::UPDATE_STATE_AVAILABLE &&
+             info.latest_version == this->failed_version_)
+      state = "failed";  // only for the version that failed, until the next check or install
     std::string j = "{\"current\":";
     append_json_string_(j, info.current_version);
     j += ",\"latest\":";
@@ -423,6 +429,7 @@ class RadonHistory final : public AsyncWebHandler, public Component {
   bool installing_{false};
   bool install_started_{false};
   bool install_failed_{false};
+  std::string failed_version_;
 #else
   bool has_update_() const { return false; }
 #endif
