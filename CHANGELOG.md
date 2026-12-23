@@ -2,6 +2,24 @@
 
 All notable changes to this project. Newest first; format from [Keep a Changelog](https://keepachangelog.com).
 
+## [0.1.3] - 2026-12-23
+
+### Added
+- Units on the device page: show the reading and the history graph in Pa, in WC, mm WC, mbar or psi. The choice is
+  remembered by each browser. The Home Assistant card takes the same choice as `unit:`.
+- The device keeps its 7-day history through restarts and power cuts: it saves it to flash every 30 minutes and
+  before a restart or update, and uses internet time (SNTP) to show the time it was off as a gap.
+
+### Fixed
+- The Home Assistant card read the suction wrongly when Home Assistant shows it in another unit (psi with US
+  units); it now converts back to pascals.
+
+### Security
+- The device page's Check for updates and Install now need a header only the page itself sends, so another website
+  open on the home network can no longer start a firmware install.
+- Built with ESPHome 2026.12.2, which moves the build tool's filelock to 4.3.2 (fixes known vulnerabilities in 4.2.6;
+  build machine only, not in the firmware).
+
 ## [0.1.2] - 2026-12-19
 
 ### Fixed

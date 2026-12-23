@@ -2,16 +2,20 @@
 // Keeps a ring buffer of interval averages of one sensor (deci-units in int16) and serves them as JSON at
 // GET /history.json: {"interval_s":300,"age_s":12,"now":-151.2,"threshold":75,"pa":[...oldest -> newest]}
 // (now/threshold null when unknown; a pa entry is null for a period with no readings, so every entry is exactly one
-// interval after the one before), and the device page at GET /. RAM only: history is lost on restart.
+// interval after the one before), and the device page at GET /. With a clock (time_id) the history is also saved to
+// flash every 30 minutes and before a restart, and put back after a restart or power cut with the time it was off
+// shown as a gap; without a clock it is RAM only.
 // With an update entity (the released firmware's http_request update) it also serves GET /firmware.json and takes
 // POST /firmware/check and POST /firmware/install, which can only install the release named in the project's
 // manifest; those two answer only requests addressed to the device itself (its IP or <name>.local), which stops a
-// DNS-rebinding page from pressing them. Web requests run in the web server's task: the POSTs only set flags, and
+// DNS-rebinding page from pressing them, and only requests that carry the device page's X-Radon-Action header, which
+// another site's page cannot send without a CORS preflight the device never allows. Web requests run in the web server's task: the POSTs only set flags, and
 // loop() does the work; the history buffer is shared under a mutex.
 #include <algorithm>
 #include <atomic>
 #include <cctype>
 #include <climits>
+#include <cstring>
 #include <cmath>
 #include <cstdint>
 #include <mutex>
@@ -29,6 +33,12 @@
 #ifdef USE_UPDATE
 #include "esphome/components/update/update_entity.h"
 #endif
+#ifdef USE_TIME
+#include "esphome/components/time/real_time_clock.h"
+#endif
+#ifdef USE_ESP32
+#include <nvs.h>
+#endif
 
 #include "device_page.h"
 
@@ -44,9 +54,13 @@ class RadonHistory final : public AsyncWebHandler, public Component {
 #ifdef USE_UPDATE
   void set_update(update::UpdateEntity *u) { this->update_ = u; }
 #endif
+#ifdef USE_TIME
+  void set_time(time::RealTimeClock *t) { this->time_ = t; }
+#endif
 
   void setup() override {
     this->buf_.assign(this->capacity_, GAP);
+    this->load_saved_();
     this->period_start_ms_ = millis();
     this->sensor_->add_on_state_callback([this](float v) {
       if (std::isfinite(v)) {
@@ -76,6 +90,7 @@ class RadonHistory final : public AsyncWebHandler, public Component {
       }
     }
 #endif
+    this->restore_saved_();
     const uint32_t now = millis();
     if (now - this->period_start_ms_ < this->interval_s_ * 1000UL)
       return;
@@ -87,13 +102,31 @@ class RadonHistory final : public AsyncWebHandler, public Component {
     }
     this->sum_ = 0;
     this->count_ = 0;
-    std::lock_guard<std::mutex> lock(this->buf_mutex_);
-    this->buf_[this->head_] = point;
-    this->head_ = (this->head_ + 1) % this->capacity_;
-    if (this->size_ < this->capacity_)
-      this->size_++;
-    this->last_push_ms_ = now;
+    {
+      std::lock_guard<std::mutex> lock(this->buf_mutex_);
+      if (!this->saved_.empty()) {
+        this->saved_.clear();  // the clock never became valid before the first new point: the saved history can't be placed
+        this->saved_newest_ = 0;
+      }
+      if (this->restored_newest_ != 0) {
+        // The first new point after a restore: fill the periods the device was off (or starting) with gaps.
+        const int64_t clock = this->clock_now_();
+        if (clock > 0) {
+          const int64_t slots = std::llround(double(clock - this->restored_newest_) / this->interval_s_) - 1;
+          for (int64_t i = 0; i < std::min<int64_t>(slots, this->capacity_); i++)
+            this->push_locked_(GAP);
+        }
+        this->restored_newest_ = 0;
+      }
+      this->push_locked_(point);
+      this->last_push_ms_ = now;
+    }
+    if (++this->pushes_since_save_ >= SAVE_EVERY)
+      this->save_();
   }
+
+  // A restart (update, Restart button): save first so nothing is lost. Not called on a power cut or crash.
+  void on_shutdown() override { this->save_(); }
 
   bool canHandle(AsyncWebServerRequest *request) const override {
     char url_buf[AsyncWebServerRequest::URL_BUF_SIZE];
@@ -124,6 +157,10 @@ class RadonHistory final : public AsyncWebHandler, public Component {
     }
     if (!this->addressed_to_device_(req)) {
       req->send(403, "text/plain", "Use the device's own address");
+      return;
+    }
+    if (!req->get_header("X-Radon-Action").has_value()) {
+      req->send(403, "text/plain", "Use the buttons on the device page");
       return;
     }
     if (url == "/firmware/check") {
@@ -163,6 +200,108 @@ class RadonHistory final : public AsyncWebHandler, public Component {
 
  protected:
   static constexpr int16_t GAP = INT16_MIN;  // a period with no readings (real values are clamped to +-32767)
+  static constexpr uint8_t SAVE_EVERY = 6;   // points between saves to flash (30 minutes at 5-minute points)
+  static constexpr uint32_t SAVE_MAGIC = 0x52484931;  // "RHI1"
+  struct SavedHeader {
+    uint32_t magic;
+    uint32_t interval_s;
+    uint16_t capacity;
+    uint16_t size;
+    int64_t newest;  // Unix time of the newest point
+  };
+
+  void push_locked_(int16_t point) {
+    this->buf_[this->head_] = point;
+    this->head_ = (this->head_ + 1) % this->capacity_;
+    if (this->size_ < this->capacity_)
+      this->size_++;
+  }
+
+  // Unix time from the clock, or 0 while it isn't set yet.
+  int64_t clock_now_() {
+#ifdef USE_TIME
+    if (this->time_ != nullptr && this->time_->utcnow().is_valid())
+      return static_cast<int64_t>(this->time_->timestamp_now());
+#endif
+    return 0;
+  }
+
+  // setup(): read the saved history into saved_; restore_saved_() places it once the clock is set.
+  void load_saved_() {
+#if defined(USE_ESP32) && defined(USE_TIME)
+    if (this->time_ == nullptr)
+      return;
+    nvs_handle_t h;
+    if (nvs_open("radon_hist", NVS_READONLY, &h) != ESP_OK)
+      return;
+    size_t len = 0;
+    if (nvs_get_blob(h, "buf", nullptr, &len) == ESP_OK && len >= sizeof(SavedHeader)) {
+      std::vector<uint8_t> blob(len);
+      if (nvs_get_blob(h, "buf", blob.data(), &len) == ESP_OK) {
+        SavedHeader hd;
+        memcpy(&hd, blob.data(), sizeof(hd));
+        if (hd.magic == SAVE_MAGIC && hd.interval_s == this->interval_s_ && hd.capacity == this->capacity_ &&
+            hd.size <= this->capacity_ && len == sizeof(hd) + hd.size * sizeof(int16_t) && hd.newest > 0) {
+          this->saved_.resize(hd.size);
+          memcpy(this->saved_.data(), blob.data() + sizeof(hd), hd.size * sizeof(int16_t));
+          this->saved_newest_ = hd.newest;
+        }
+      }
+    }
+    nvs_close(h);
+#endif
+  }
+
+  // loop(): once the clock is set, put the saved history back if it is under 7 days old, so the page shows it at once.
+  void restore_saved_() {
+    if (this->saved_.empty())
+      return;
+    const int64_t clock = this->clock_now_();
+    if (clock == 0)
+      return;
+    std::lock_guard<std::mutex> lock(this->buf_mutex_);
+    const int64_t age = clock - this->saved_newest_;
+    if (this->size_ == 0 && age >= 0 && age < int64_t(this->capacity_) * this->interval_s_) {
+      for (int16_t p : this->saved_)
+        this->push_locked_(p);
+      this->last_push_ms_ = millis() - static_cast<uint32_t>(age * 1000);
+      this->restored_newest_ = this->saved_newest_;
+    }
+    this->saved_.clear();
+    this->saved_.shrink_to_fit();
+    this->saved_newest_ = 0;
+  }
+
+  void save_() {
+    this->pushes_since_save_ = 0;
+#if defined(USE_ESP32) && defined(USE_TIME)
+    const int64_t clock = this->clock_now_();
+    if (clock == 0 || !this->saved_.empty())
+      return;  // no clock yet, or the saved history hasn't been put back: keep what is in flash
+    std::vector<uint8_t> blob;
+    {
+      std::lock_guard<std::mutex> lock(this->buf_mutex_);
+      if (this->size_ == 0)
+        return;
+      SavedHeader hd{SAVE_MAGIC, this->interval_s_, this->capacity_, this->size_,
+                     clock - static_cast<int64_t>((millis() - this->last_push_ms_) / 1000UL)};
+      if (this->restored_newest_ != 0)
+        hd.newest = this->restored_newest_;  // no new point since the restore: the newest is still the saved one
+      blob.resize(sizeof(hd) + this->size_ * sizeof(int16_t));
+      memcpy(blob.data(), &hd, sizeof(hd));
+      const uint16_t start = (this->head_ + this->capacity_ - this->size_) % this->capacity_;
+      int16_t *out = reinterpret_cast<int16_t *>(blob.data() + sizeof(hd));
+      for (uint16_t i = 0; i < this->size_; i++)
+        out[i] = this->buf_[(start + i) % this->capacity_];
+    }
+    nvs_handle_t h;
+    if (nvs_open("radon_hist", NVS_READWRITE, &h) != ESP_OK)
+      return;
+    if (nvs_set_blob(h, "buf", blob.data(), blob.size()) == ESP_OK)
+      nvs_commit(h);
+    nvs_close(h);
+#endif
+  }
 
   static void print_value_(AsyncResponseStream *stream, float v) {
     if (!std::isfinite(v)) {
@@ -266,6 +405,13 @@ class RadonHistory final : public AsyncWebHandler, public Component {
   uint32_t count_{0};
   uint32_t period_start_ms_{0};
   uint32_t last_push_ms_{0};
+  uint8_t pushes_since_save_{0};
+  std::vector<int16_t> saved_;  // history read from flash, until restore_saved_() places it
+  int64_t saved_newest_{0};
+  int64_t restored_newest_{0};  // set from a restore until the first new point, which adds the gap
+#ifdef USE_TIME
+  time::RealTimeClock *time_{nullptr};
+#endif
 };
 
 }  // namespace esphome::radon_history

@@ -16,6 +16,9 @@ static const char DEVICE_PAGE[] = R"RADON(<!DOCTYPE html>
   .note { font-size: 12px; color: #666; }
   .range button { font: inherit; padding: 6px 12px; margin-right: 6px; border: 1px solid #bbb; border-radius: 4px; background: #fff; min-height: 44px; }
   .range button[aria-pressed="true"] { background: #1e40af; color: #fff; border-color: #1e40af; }
+  .range { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 0; }
+  .range label { margin-left: auto; font-size: 14px; }
+  .range select { font: inherit; font-size: 16px; min-height: 44px; padding: 0 8px; margin-left: 6px; border: 1px solid #bbb; border-radius: 4px; background: #fff; }
   #fw { grid-column: 1 / -1; display: none; }
   #fw button { font: inherit; padding: 6px 14px; margin-right: 8px; min-height: 44px; border-radius: 4px; border: 1px solid #1e40af; background: #fff; color: #1e40af; }
   #fw button.primary { background: #1e40af; color: #fff; }
@@ -29,10 +32,12 @@ static const char DEVICE_PAGE[] = R"RADON(<!DOCTYPE html>
   <section><h2>Now</h2><div id="twin"></div><p id="status" class="note"></p></section>
   <section>
     <h2>History</h2>
-    <div class="range"><button data-h="24" aria-pressed="true">24 hours</button><button data-h="168" aria-pressed="false">7 days</button></div>
+    <div class="range"><button data-h="24" aria-pressed="true">24 hours</button><button data-h="168" aria-pressed="false">7 days</button>
+      <label>Units<select id="unit"><option value="pa">Pa</option><option value="inwc">in WC</option><option value="mmwc">mm WC</option><option value="mbar">mbar</option><option value="psi">psi</option></select></label></div>
     <div id="chart"></div>
-    <p class="note">Five-minute averages kept on the device for 7 days; they start again after a restart or power cut.
-      Home Assistant keeps the long-term history.</p>
+    <p class="note">Five-minute averages kept on the device for 7 days, through restarts and power cuts (a power cut can
+      lose up to the last 30 minutes, and the time it was off shows as a gap). Home Assistant keeps the long-term
+      history. The units choice is remembered by this browser.</p>
   </section>
   <section id="fw">
     <h2>Firmware</h2>
@@ -54,6 +59,23 @@ var RadonManometer = (function () {
 
   function paToInWc(pa) { return pa / PA_PER_INWC; }
   function inWcToPa(inches) { return inches * PA_PER_INWC; }
+
+  // Display units: pascals per unit, decimals shown, and the label (already escaped for SVG and HTML).
+  var UNITS = {
+    pa: { name: "Pa", per: 1, digits: 1, label: " Pa" },
+    inwc: { name: "in WC", per: PA_PER_INWC, digits: 2, label: "&quot; WC" },
+    mmwc: { name: "mm WC", per: 9.80665, digits: 1, label: " mm WC" },
+    mbar: { name: "mbar", per: 100, digits: 2, label: " mbar" },
+    psi: { name: "psi", per: 6894.757, digits: 4, label: " psi" },
+  };
+  function unitOf(u) { return UNITS[u] || UNITS.pa; }
+  function fromPa(pa, u) { return pa / unitOf(u).per; }
+  // A value in pascals as text in a unit, e.g. "-0.68&quot; WC" or "-170.0 Pa".
+  function formatPa(pa, u) { var k = unitOf(u); return fmt(pa / k.per, k.digits) + k.label; }
+  // Home Assistant's unit_of_measurement -> pascals per unit (it can show pressure in any of these).
+  var HA_UNITS = { "Pa": 1, "hPa": 100, "kPa": 1000, "mbar": 100, "cbar": 1000, "bar": 100000, "psi": 6894.757,
+    "inHg": 3386.389, "mmHg": 133.3224, "inH₂O": PA_PER_INWC, "inH2O": PA_PER_INWC, "mmH₂O": 9.80665 };
+  function haToPa(value, uom) { return value * (uom && HA_UNITS[uom] ? HA_UNITS[uom] : 1); }
 
   // The liquid in the U-tube for a reading in Pa (negative = suction, as the sensor reports a working system).
   // On an Easy-Read (compensated) scale the pipe-side column is read directly: it rises by half the difference and
@@ -79,7 +101,8 @@ var RadonManometer = (function () {
 
   function fmt(v, digits) { return (Math.round(v * Math.pow(10, digits)) / Math.pow(10, digits)).toFixed(digits); }
 
-  // The manometer as an SVG string. opts: {threshold: Pa (positive number, alarm when suction is weaker)}
+  // The manometer as an SVG string. opts: {threshold: Pa (positive number, alarm when suction is weaker),
+  // unit: display unit for the reading (a UNITS key; the scale stays in inches of water, like the real one)}
   function manometerSvg(pa, opts) {
     opts = opts || {};
     var lv = levels(pa);
@@ -123,7 +146,9 @@ var RadonManometer = (function () {
     // labels
     s.push('<text x="' + tubeL + '" y="' + (top - 16) + '" font-size="10" text-anchor="middle" font-family="sans-serif">pipe</text>');
     s.push('<text x="' + tubeR + '" y="' + (top - 16) + '" font-size="10" text-anchor="middle" font-family="sans-serif">room</text>');
-    var readout = lv.valid ? (fmt(pa, 1) + ' Pa  ·  ' + fmt(lv.inches, 2) + '&quot; WC') : 'no reading';
+    var u = opts.unit && UNITS[opts.unit] ? opts.unit : "pa";
+    var readout = !lv.valid ? 'no reading' : u === "inwc" ? formatPa(pa, "inwc") :
+      formatPa(pa, u) + '  ·  ' + fmt(lv.inches, 2) + '&quot; WC';
     s.push('<text x="110" y="' + (H - 6) + '" font-size="14" text-anchor="middle" font-family="sans-serif" font-weight="bold">' + readout + '</text>');
     if (lv.overRange) s.push('<text x="110" y="' + (top + 10) + '" font-size="11" fill="#d32f2f" text-anchor="middle" font-family="sans-serif">beyond scale</text>');
     if (lv.reversed) s.push('<text x="110" y="' + (zeroY + 40) + '" font-size="11" fill="#d32f2f" text-anchor="middle" font-family="sans-serif">reads positive: tubes swapped?</text>');
@@ -131,30 +156,48 @@ var RadonManometer = (function () {
     return s.join("");
   }
 
-  // points: [{t: ms since epoch, pa: number|null}], oldest first. opts: {threshold: Pa, hours, width, height, now}
+  // A round step that gives about four gridlines over range, and the decimals its labels need.
+  function niceStep(range) {
+    var raw = range / 4, p = Math.pow(10, Math.floor(Math.log(raw) / Math.LN10)), m = raw / p;
+    return (m <= 1 ? 1 : m <= 2 ? 2 : m <= 2.5 ? 2.5 : m <= 5 ? 5 : 10) * p;
+  }
+  function stepDigits(step) {
+    var d = 0;
+    while (d < 6 && Math.abs(Math.round(step * Math.pow(10, d)) - step * Math.pow(10, d)) > 1e-6) d++;
+    return d;
+  }
+
+  // points: [{t: ms since epoch, pa: number|null}], oldest first.
+  // opts: {threshold: Pa, hours, width, height, now, unit: display unit (a UNITS key, default Pa)}
   function chartSvg(points, opts) {
     opts = opts || {};
     var W = opts.width || 600, H = opts.height || 220;
-    var padL = 46, padR = 10, padT = 10, padB = 24;
+    var padL = 46, padR = 10, padT = 20, padB = 24;
     var now = opts.now || Date.now();
     var span = (opts.hours || 24) * 3600 * 1000;
     var t0 = now - span;
     var vals = points.filter(function (p) { return p.pa !== null && isFinite(p.pa) && p.t >= t0; });
+    var k = unitOf(opts.unit);
     var minPa = 0, maxPa = 0;
     vals.forEach(function (p) { if (p.pa < minPa) minPa = p.pa; if (p.pa > maxPa) maxPa = p.pa; });
     if (opts.threshold) minPa = Math.min(minPa, -opts.threshold * 1.5);
-    minPa = Math.floor((minPa - 10) / 50) * 50;
-    maxPa = Math.max(10, Math.ceil(maxPa / 50) * 50);
+    minPa -= 10;  // a little room below the lowest reading
+    // The axis in the display unit: round steps, from a step below the lowest reading to just above zero.
+    var step = niceStep((maxPa - minPa) / k.per), digits = stepDigits(step);
+    var lo = Math.floor(minPa / k.per / step) * step;
+    var hi = Math.max(Math.ceil(maxPa / k.per / step) * step, step / 4);
+    minPa = lo * k.per;
+    maxPa = hi * k.per;
     function x(t) { return padL + (t - t0) / span * (W - padL - padR); }
     function y(v) { return padT + (maxPa - v) / (maxPa - minPa) * (H - padT - padB); }
     var s = [];
     s.push('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="Suction history">');
-    var step = (maxPa - minPa) > 400 ? 100 : 50;
-    for (var v = minPa; v <= maxPa; v += step) {
-      s.push('<line x1="' + padL + '" x2="' + (W - padR) + '" y1="' + y(v) + '" y2="' + y(v) + '" stroke="#e0e0e0"/>');
-      s.push('<text x="' + (padL - 4) + '" y="' + (y(v) + 4) + '" font-size="10" text-anchor="end" font-family="sans-serif">' + v + '</text>');
+    for (var i = 0; lo + i * step <= hi + step * 1e-6; i++) {
+      var v = lo + i * step, yv = y(v * k.per), label = (Math.abs(v) < step * 1e-6 ? 0 : v).toFixed(digits);
+      s.push('<line x1="' + padL + '" x2="' + (W - padR) + '" y1="' + yv + '" y2="' + yv + '" stroke="#e0e0e0"/>');
+      s.push('<text x="' + (padL - 4) + '" y="' + (yv + 4) + '" font-size="10" text-anchor="end" font-family="sans-serif">' + label + '</text>');
     }
-    s.push('<text x="4" y="' + (padT + 8) + '" font-size="10" font-family="sans-serif">Pa</text>');
+    s.push('<text x="4" y="10" font-size="10" font-family="sans-serif">' + k.name.replace('"', '&quot;') + '</text>');
     var hours = opts.hours || 24, tickH = hours <= 24 ? 6 : 24;
     for (var h = 0; h <= hours; h += tickH) {
       var tx = x(t0 + h * 3600 * 1000);
@@ -190,16 +233,26 @@ var RadonManometer = (function () {
   }
 
   return { PA_PER_INWC: PA_PER_INWC, SCALE_MAX_IN: SCALE_MAX_IN, paToInWc: paToInWc, inWcToPa: inWcToPa,
+    UNITS: UNITS, fromPa: fromPa, formatPa: formatPa, haToPa: haToPa, niceStep: niceStep,
     levels: levels, manometerSvg: manometerSvg, chartSvg: chartSvg, devicePoints: devicePoints };
 })();
 if (typeof module !== "undefined" && module.exports) module.exports = RadonManometer;
 
 (function () {
-  var hours = 24, last = null;
+  var hours = 24, last = null, unit = "pa";
+  try { unit = localStorage.getItem("radon-unit") || "pa"; } catch (e) {}
+  if (!RadonManometer.UNITS[unit]) unit = "pa";
+  var unitSel = document.getElementById("unit");
+  unitSel.value = unit;
+  unitSel.addEventListener("change", function () {
+    unit = unitSel.value;
+    try { localStorage.setItem("radon-unit", unit); } catch (e) {}
+    render();
+  });
   function render() {
     if (!last) return;
-    document.getElementById("twin").innerHTML = RadonManometer.manometerSvg(last.now === null ? NaN : last.now, { threshold: last.threshold });
-    document.getElementById("chart").innerHTML = RadonManometer.chartSvg(RadonManometer.devicePoints(last), { threshold: last.threshold, hours: hours,
+    document.getElementById("twin").innerHTML = RadonManometer.manometerSvg(last.now === null ? NaN : last.now, { threshold: last.threshold, unit: unit });
+    document.getElementById("chart").innerHTML = RadonManometer.chartSvg(RadonManometer.devicePoints(last), { threshold: last.threshold, hours: hours, unit: unit,
       width: Math.max(300, Math.round(document.getElementById("chart").clientWidth)), height: 240 });
   }
   function load() {
@@ -250,7 +303,7 @@ if (typeof module !== "undefined" && module.exports) module.exports = RadonManom
       if (fw && fw.state === "installing") document.getElementById("fw-text").textContent = "Restarting into the new firmware...";
     });
   }
-  function fwPost(path) { return fetch(path, { method: "POST" }).then(function () { setTimeout(fwLoad, 1500); }); }
+  function fwPost(path) { return fetch(path, { method: "POST", headers: { "X-Radon-Action": "1" } }).then(function () { setTimeout(fwLoad, 1500); }); }
   document.getElementById("fw-check").addEventListener("click", function () {
     document.getElementById("fw-text").textContent = "Checking...";
     fwPost("/firmware/check");

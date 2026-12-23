@@ -53,3 +53,22 @@ test("device history maps to times ending at the newest point", () => {
   const pts = M.devicePoints({ interval_s: 300, age_s: 60, pa: [-1, -2, -3] }, now);
   assert.deepEqual(pts.map((p) => p.t), [now - 60000 - 600000, now - 60000 - 300000, now - 60000]);
 });
+
+test("the chart and the reading can be shown in other units", () => {
+  const now = Date.UTC(2026, 0, 1);
+  const pts = [{ t: now - 1000, pa: -170 }, { t: now, pa: -165 }];
+  const labels = (svg) => (svg.match(/text-anchor="end"[^>]*>[^<]*/g) || []).map((x) => x.split(">")[1]);
+  assert.deepEqual(labels(M.chartSvg(pts, { threshold: 50, now })), ["-200", "-150", "-100", "-50", "0"]);
+  assert.deepEqual(labels(M.chartSvg(pts, { threshold: 50, now, unit: "inwc" })), ["-0.8", "-0.6", "-0.4", "-0.2", "0.0"]);
+  assert.match(M.chartSvg(pts, { now, unit: "mbar" }), />mbar</);
+  assert.match(M.manometerSvg(-169.9, { unit: "inwc" }), /-0\.68&quot; WC/);
+  assert.match(M.manometerSvg(-169.9, { unit: "psi" }), /-0\.0246 psi/);
+  assert.match(M.manometerSvg(-169.9, { unit: "nonsense" }), /-169\.9 Pa/);
+});
+
+test("Home Assistant readings in other units come back as pascals", () => {
+  assert.ok(Math.abs(M.haToPa(-0.0246, "psi") + 169.6) < 0.1);
+  assert.ok(Math.abs(M.haToPa(-0.68, "inH₂O") + 169.4) < 0.1);
+  assert.equal(M.haToPa(-170, "Pa"), -170);
+  assert.equal(M.haToPa(-170, undefined), -170);
+});

@@ -15,8 +15,8 @@
 - id: CLM-003
   claim: >-
     The device page changes nothing on the device except Check and Install (POST /firmware/check and
-    /firmware/install, answered only when addressed to the device's own IP or name, cross-origin browser requests
-    refused), which can only install the published release; the released firmware's web server never accepts
+    /firmware/install, answered only when addressed to the device's own IP or name and carrying the page's X-Radon-Action header, so
+    cross-origin browser requests are refused), which can only install the published release; the released firmware's web server never accepts
     firmware uploads (the development build only from its password-protected setup hotspot).
   where: [README.md, docs/dashboard.md]
   code: ["components/radon_history/*", "firmware/_core.yaml"]

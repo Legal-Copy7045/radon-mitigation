@@ -26,3 +26,7 @@ UNIT-0025: "pytest:tests.test_firmware_config::test_released_firmware_has_no_hot
 UNIT-0026: "pytest:tests.test_firmware_config::test_sensor_fault_makes_suction_and_the_alarm_unknown"
 UNIT-0027: "pytest:tests.test_firmware_config::test_device_history_keeps_gaps_and_firmware_posts_need_the_device_address"
 UNIT-0028: "pytest:tests.test_firmware_config::test_released_firmware_sets_up_wifi_on_the_uart_port"
+UNIT-0029: "pytest:tests.test_firmware_config::test_device_history_survives_restarts_and_power_cuts"
+UNIT-0030: "pytest:tests.test_firmware_config::test_firmware_buttons_need_the_device_page_header"
+UNIT-0031: "node:test::the chart and the reading can be shown in other units"
+UNIT-0032: "node:test::Home Assistant readings in other units come back as pascals"
