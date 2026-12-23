@@ -20,6 +20,8 @@ type: custom:radon-manometer-card
 entity: sensor.radon_fan_monitor_suction                          # default
 threshold_entity: number.radon_fan_monitor_vacuum_alarm_threshold   # default: draws the alarm line
 hours: 24                                                         # how much history to show
+unit: pa                                                          # pa, inwc, mmwc, mbar or psi
+zoom: false                                                       # true: fit the graph to the readings
 title: Radon system suction
 ```
 
@@ -32,6 +34,7 @@ Open `http://radon-fan-monitor.local/` (or the device's IP address) on your home
 manometer and the last 7 days of five-minute averages. The device saves them every 30 minutes and before a restart
 or update, so they survive restarts and power cuts (a power cut can lose up to the last 30 minutes; the time it was
 off shows as a gap; placing the saved history needs internet time). Choose **Units** to show the reading and graph
-in Pa, in WC, mm WC, mbar or psi; each browser remembers its choice. A gap in the chart is a time when the sensor gave no readings. The page changes no settings;
+in Pa, in WC, mm WC, mbar or psi, and **Zoom to readings** to fit the graph to the readings so small changes show
+(the alarm line then shows only when it is in range); each browser remembers both choices. A gap in the chart is a time when the sensor gave no readings. The page changes no settings;
 in the released firmware its Firmware section can check for and install the published release, nothing else. The
 raw numbers are at `/history.json`.

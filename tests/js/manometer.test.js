@@ -79,3 +79,15 @@ test("a stopped fan reading just above zero is not called swapped tubes", () => 
   assert.doesNotMatch(M.manometerSvg(3), /tubes swapped/);
   assert.match(M.manometerSvg(40), /tubes swapped/);
 });
+
+test("zoom fits the graph to the readings and leaves out an alarm line outside them", () => {
+  const now = Date.UTC(2026, 0, 1);
+  const pts = [-170, -165, -168].map((pa, i) => ({ t: now - (2 - i) * 300000, pa }));
+  const labels = (svg) => (svg.match(/text-anchor="end"[^>]*>[^<]*/g) || []).map((x) => x.split(">")[1]);
+  const zoomed = M.chartSvg(pts, { threshold: 50, now, zoom: true });
+  assert.deepEqual(labels(zoomed), ["-172.5", "-170.0", "-167.5", "-165.0", "-162.5"]);
+  assert.doesNotMatch(zoomed, /stroke-dasharray="5 4"/);
+  assert.match(M.chartSvg(pts, { threshold: 50, now }), /stroke-dasharray="5 4"/);
+  const weak = M.chartSvg([{ t: now - 300000, pa: -60 }, { t: now, pa: -40 }], { threshold: 50, now, zoom: true });
+  assert.match(weak, /stroke-dasharray="5 4"/);
+});

@@ -129,7 +129,8 @@ var RadonManometer = (function () {
   }
 
   // points: [{t: ms since epoch, pa: number|null}], oldest first.
-  // opts: {threshold: Pa, hours, width, height, now, unit: display unit (a UNITS key, default Pa),
+  // opts: {threshold: Pa, hours, width, height, now, unit: display unit (a UNITS key, default Pa), zoom: fit the
+  //        axis to the readings instead of running from zero,
   //        color: the line's colour (default currentColor)}
   function chartSvg(points, opts) {
     opts = opts || {};
@@ -140,14 +141,27 @@ var RadonManometer = (function () {
     var t0 = now - span;
     var vals = points.filter(function (p) { return p.pa !== null && isFinite(p.pa) && p.t >= t0; });
     var k = unitOf(opts.unit);
-    var minPa = 0, maxPa = 0;
+    var zoom = !!opts.zoom && vals.length > 0, step, lo, hi;
+    var minPa = zoom ? Infinity : 0, maxPa = zoom ? -Infinity : 0;
     vals.forEach(function (p) { if (p.pa < minPa) minPa = p.pa; if (p.pa > maxPa) maxPa = p.pa; });
-    if (opts.threshold) minPa = Math.min(minPa, -opts.threshold * 1.5);
-    minPa -= 10;  // a little room below the lowest reading
-    // The axis in the display unit: round steps, from a step below the lowest reading to just above zero.
-    var step = niceStep((maxPa - minPa) / k.per), digits = stepDigits(step);
-    var lo = Math.floor(minPa / k.per / step) * step;
-    var hi = Math.max(Math.ceil(maxPa / k.per / step) * step, step / 4);
+    if (zoom) {
+      // Zoomed: the axis fits the readings shown, with a little room either side (at least 2 Pa), so small changes
+      // show; zero and the alarm line are only drawn if they fall inside it.
+      var pad = Math.max((maxPa - minPa) * 0.15, 2);
+      minPa -= pad;
+      maxPa += pad;
+      step = niceStep((maxPa - minPa) / k.per);
+      lo = Math.floor(minPa / k.per / step) * step;
+      hi = Math.ceil(maxPa / k.per / step) * step;
+    } else {
+      if (opts.threshold) minPa = Math.min(minPa, -opts.threshold * 1.5);
+      minPa -= 10;  // a little room below the lowest reading
+      // The axis in the display unit: round steps, from a step below the lowest reading to just above zero.
+      step = niceStep((maxPa - minPa) / k.per);
+      lo = Math.floor(minPa / k.per / step) * step;
+      hi = Math.max(Math.ceil(maxPa / k.per / step) * step, step / 4);
+    }
+    var digits = stepDigits(step);
     minPa = lo * k.per;
     maxPa = hi * k.per;
     function x(t) { return padL + (t - t0) / span * (W - padL - padR); }
@@ -155,7 +169,9 @@ var RadonManometer = (function () {
     var s = [];
     s.push('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="Suction history" font-family="system-ui, sans-serif">');
     // the alarm zone: suction weaker than the threshold
-    if (opts.threshold) s.push('<rect x="' + padL + '" y="' + padT + '" width="' + (W - padL - padR) + '" height="' + Math.max(0, y(-opts.threshold) - padT) +
+    var thY = opts.threshold ? Math.min(Math.max(y(-opts.threshold), padT), H - padB) : padT;  // kept inside the plot
+    var thIn = !!opts.threshold && -opts.threshold >= minPa && -opts.threshold <= maxPa;
+    if (opts.threshold && thY > padT) s.push('<rect x="' + padL + '" y="' + padT + '" width="' + (W - padL - padR) + '" height="' + (thY - padT) +
       '" fill="#d32f2f" fill-opacity="0.07"/>');
     for (var i = 0; lo + i * step <= hi + step * 1e-6; i++) {
       var v = lo + i * step, yv = y(v * k.per), label = (Math.abs(v) < step * 1e-6 ? 0 : v).toFixed(digits);
@@ -169,7 +185,7 @@ var RadonManometer = (function () {
       var label = h === hours ? 'now' : '-' + (hours - h) + 'h';
       s.push('<text x="' + tx + '" y="' + (H - 6) + '" font-size="11" text-anchor="middle" fill="currentColor" fill-opacity="0.7">' + label + '</text>');
     }
-    if (opts.threshold) {
+    if (thIn) {
       s.push('<line x1="' + padL + '" x2="' + (W - padR) + '" y1="' + y(-opts.threshold) + '" y2="' + y(-opts.threshold) +
         '" stroke="#d32f2f" stroke-width="1.5" stroke-dasharray="5 4"/>');
     }
