@@ -33,7 +33,8 @@ an Easy-Read manometer. The red dashed line is the alarm threshold.
 Open `http://radon-fan-monitor.local/` (or the device's IP address) on your home network. It shows the same
 manometer and the last 7 days of five-minute averages. The device saves them every 30 minutes and before a restart
 or update, so they survive restarts and power cuts (a power cut can lose up to the last 30 minutes; the time it was
-off shows as a gap; placing the saved history needs internet time). Choose **Units** to show the reading and graph
+off shows as a gap; placing the saved history needs internet time). Pick **1 hour**, **24 hours** or **7 days** (the 1-hour view adds the readings the page fetches every 10 seconds
+while it is open). Choose **Units** to show the reading and graph
 in Pa, in WC, mm WC, mbar or psi, and **Zoom to readings** to fit the graph to the readings so small changes show
 (the alarm line then shows only when it is in range); each browser remembers both choices. A gap in the chart is a time when the sensor gave no readings. The page changes no settings;
 in the released firmware its Firmware section can check for and install the published release, nothing else. The

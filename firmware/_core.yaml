@@ -21,7 +21,7 @@ esphome:
   min_version: 2026.12.0
   project:
     name: legal-copy7045.radon-fan-monitor
-    version: "0.1.5"
+    version: "0.1.6"
 
 esp32:
   board: esp32-s3-devkitc-1

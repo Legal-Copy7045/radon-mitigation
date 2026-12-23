@@ -179,10 +179,10 @@ var RadonManometer = (function () {
       s.push('<text x="' + (padL - 4) + '" y="' + (yv + 4) + '" font-size="11" text-anchor="end" fill="currentColor" fill-opacity="0.7">' + label + '</text>');
     }
     s.push('<text x="4" y="11" font-size="11" font-weight="600" fill="currentColor" fill-opacity="0.7">' + k.name.replace('"', '&quot;') + '</text>');
-    var hours = opts.hours || 24, tickH = hours <= 24 ? 6 : 24;
-    for (var h = 0; h <= hours; h += tickH) {
-      var tx = x(t0 + h * 3600 * 1000);
-      var label = h === hours ? 'now' : '-' + (hours - h) + 'h';
+    var hours = opts.hours || 24, tickH = hours <= 1 ? 0.25 : hours <= 24 ? 6 : 24;
+    for (var h = 0; h <= hours + 1e-9; h += tickH) {
+      var tx = x(t0 + h * 3600 * 1000), ago = hours - h;
+      var label = ago < 1e-9 ? 'now' : hours <= 1 ? '-' + Math.round(ago * 60) + 'm' : '-' + ago + 'h';
       s.push('<text x="' + tx + '" y="' + (H - 6) + '" font-size="11" text-anchor="middle" fill="currentColor" fill-opacity="0.7">' + label + '</text>');
     }
     if (thIn) {
