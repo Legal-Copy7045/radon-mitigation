@@ -13,6 +13,9 @@
   .note { font-size: 12px; color: #666; }
   .range button { font: inherit; padding: 6px 12px; margin-right: 6px; border: 1px solid #bbb; border-radius: 4px; background: #fff; min-height: 44px; }
   .range button[aria-pressed="true"] { background: #1e40af; color: #fff; border-color: #1e40af; }
+  .range { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 0; }
+  .range label { margin-left: auto; font-size: 14px; }
+  .range select { font: inherit; font-size: 16px; min-height: 44px; padding: 0 8px; margin-left: 6px; border: 1px solid #bbb; border-radius: 4px; background: #fff; }
   #fw { grid-column: 1 / -1; display: none; }
   #fw button { font: inherit; padding: 6px 14px; margin-right: 8px; min-height: 44px; border-radius: 4px; border: 1px solid #1e40af; background: #fff; color: #1e40af; }
   #fw button.primary { background: #1e40af; color: #fff; }
@@ -26,10 +29,12 @@
   <section><h2>Now</h2><div id="twin"></div><p id="status" class="note"></p></section>
   <section>
     <h2>History</h2>
-    <div class="range"><button data-h="24" aria-pressed="true">24 hours</button><button data-h="168" aria-pressed="false">7 days</button></div>
+    <div class="range"><button data-h="24" aria-pressed="true">24 hours</button><button data-h="168" aria-pressed="false">7 days</button>
+      <label>Units<select id="unit"><option value="pa">Pa</option><option value="inwc">in WC</option><option value="mmwc">mm WC</option><option value="mbar">mbar</option><option value="psi">psi</option></select></label></div>
     <div id="chart"></div>
-    <p class="note">Five-minute averages kept on the device for 7 days; they start again after a restart or power cut.
-      Home Assistant keeps the long-term history.</p>
+    <p class="note">Five-minute averages kept on the device for 7 days, through restarts and power cuts (a power cut can
+      lose up to the last 30 minutes, and the time it was off shows as a gap). Home Assistant keeps the long-term
+      history. The units choice is remembered by this browser.</p>
   </section>
   <section id="fw">
     <h2>Firmware</h2>
@@ -42,11 +47,20 @@
 <script>
 /*__MANOMETER_JS__*/
 (function () {
-  var hours = 24, last = null;
+  var hours = 24, last = null, unit = "pa";
+  try { unit = localStorage.getItem("radon-unit") || "pa"; } catch (e) {}
+  if (!RadonManometer.UNITS[unit]) unit = "pa";
+  var unitSel = document.getElementById("unit");
+  unitSel.value = unit;
+  unitSel.addEventListener("change", function () {
+    unit = unitSel.value;
+    try { localStorage.setItem("radon-unit", unit); } catch (e) {}
+    render();
+  });
   function render() {
     if (!last) return;
-    document.getElementById("twin").innerHTML = RadonManometer.manometerSvg(last.now === null ? NaN : last.now, { threshold: last.threshold });
-    document.getElementById("chart").innerHTML = RadonManometer.chartSvg(RadonManometer.devicePoints(last), { threshold: last.threshold, hours: hours,
+    document.getElementById("twin").innerHTML = RadonManometer.manometerSvg(last.now === null ? NaN : last.now, { threshold: last.threshold, unit: unit });
+    document.getElementById("chart").innerHTML = RadonManometer.chartSvg(RadonManometer.devicePoints(last), { threshold: last.threshold, hours: hours, unit: unit,
       width: Math.max(300, Math.round(document.getElementById("chart").clientWidth)), height: 240 });
   }
   function load() {
@@ -70,11 +84,15 @@
     var inst = document.getElementById("fw-install"), chk = document.getElementById("fw-check");
     box.style.display = "block";
     var cur = fw.current || "?";
-    inst.hidden = fw.state !== "available";
+    inst.hidden = fw.state !== "available" && fw.state !== "failed";
     chk.disabled = fw.state === "installing";
     if (fw.state === "available") {
       inst.textContent = "Install " + fw.latest;
       text.textContent = "Version " + cur + ". Version " + fw.latest + " is available" + (fw.summary ? ": " + fw.summary : ".");
+    } else if (fw.state === "failed") {
+      inst.textContent = "Try again";
+      text.textContent = "Installing " + fw.latest + " didn't work (the download or its check failed); version " + cur +
+        " is still running. Check the device's internet connection and try again.";
     } else if (fw.state === "installing") {
       text.textContent = "Installing " + (fw.latest || "") + (fw.progress >= 0 ? " (" + fw.progress + "%)" : "") +
         ". Don't unplug it: the device restarts when it's done.";
@@ -97,7 +115,7 @@
       if (fw && fw.state === "installing") document.getElementById("fw-text").textContent = "Restarting into the new firmware...";
     });
   }
-  function fwPost(path) { return fetch(path, { method: "POST" }).then(function () { setTimeout(fwLoad, 1500); }); }
+  function fwPost(path) { return fetch(path, { method: "POST", headers: { "X-Radon-Action": "1" } }).then(function () { setTimeout(fwLoad, 1500); }); }
   document.getElementById("fw-check").addEventListener("click", function () {
     document.getElementById("fw-text").textContent = "Checking...";
     fwPost("/firmware/check");

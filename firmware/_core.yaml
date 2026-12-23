@@ -18,10 +18,10 @@ substitutions:
 esphome:
   name: ${name}
   friendly_name: ${friendly_name}
-  min_version: 2026.11.0
+  min_version: 2026.12.0
   project:
     name: legal-copy7045.radon-fan-monitor
-    version: "0.1.2"
+    version: "0.1.3"
 
 esp32:
   board: esp32-s3-devkitc-1
@@ -35,14 +35,21 @@ external_components:
   - source: ${radon_components}
     components: [radon_history]
 
-# The device page: http://<device>/ shows a manometer twin and the last 7 days (RAM only: lost on restart).
-# It changes no settings. JSON for it at /history.json. The released firmware adds Check for updates and Install,
-# which can only install the published release.
+# The device page: http://<device>/ shows a manometer twin and the last 7 days. The history is saved to flash every
+# 30 minutes and before a restart, so it survives restarts and power cuts (the clock places the time it was off as a
+# gap). It changes no settings. JSON for it at /history.json. The released firmware adds Check for updates and
+# Install, which can only install the published release.
 radon_history:
   sensor_id: suction
   threshold_id: vacuum_threshold
+  time_id: sntp_time
   interval: 300s
   points: 2016
+
+# Internet time, so saved history can be placed correctly after a power cut.
+time:
+  - platform: sntp
+    id: sntp_time
 
 i2c:
   sda: ${i2c_sda}

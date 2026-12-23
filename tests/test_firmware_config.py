@@ -151,8 +151,8 @@ def test_sensor_fault_makes_suction_and_the_alarm_unknown():
 def test_device_history_keeps_gaps_and_firmware_posts_need_the_device_address():
     h = (ROOT / "components/radon_history/radon_history.h").read_text()
     assert "int16_t point = GAP;" in h and '",null" : "null"' in h
-    assert h.count("std::lock_guard<std::mutex> lock(this->buf_mutex_);") == 2
-    assert "if (!this->addressed_to_device_(req))" in h
+    assert h.count("std::lock_guard<std::mutex> lock(this->buf_mutex_);") == 4  # push, restore, save, read
+    assert "if (fw_post && !this->addressed_to_device_(req))" in h
 
 
 def test_web_server_cannot_take_firmware_uploads():
@@ -184,3 +184,31 @@ def test_generated_web_files_are_current():
     import sys
     r = subprocess.run([sys.executable, str(ROOT / "scripts/build_web.py"), "--check"], capture_output=True, text=True)
     assert r.returncode == 0, r.stdout
+
+
+def test_device_history_survives_restarts_and_power_cuts():
+    core = (ROOT / "firmware/_core.yaml").read_text()
+    h = (ROOT / "components/radon_history/radon_history.h").read_text()
+    assert "time_id: sntp_time" in core and "platform: sntp" in core
+    assert "void on_shutdown() override { this->save_(); }" in h   # saved before a restart or update
+    assert "nvs_set_blob" in h and "SAVE_EVERY = 6" in h            # and every 30 minutes
+    assert "push_locked_(GAP)" in h                                  # the time it was off shows as a gap
+
+
+def test_firmware_buttons_need_the_device_page_header():
+    h = (ROOT / "components/radon_history/radon_history.h").read_text()
+    page = (ROOT / "web/device-page.html").read_text()
+    assert 'get_header("X-Radon-Action")' in h
+    assert '"X-Radon-Action": "1"' in page
+    # only the two POSTs are gated: the page's GET /history.json must still work in the released firmware
+    assert 'const bool fw_post = url == "/firmware/check" || url == "/firmware/install";' in h
+    assert "if (fw_post && !this->addressed_to_device_(req))" in h
+    assert 'if (fw_post && !req->get_header("X-Radon-Action").has_value())' in h
+
+
+def test_saved_history_waits_for_the_clock_and_failed_installs_show():
+    h = (ROOT / "components/radon_history/radon_history.h").read_text()
+    # new points collect while the clock is unset; the saved history is only given up after 7 days of new points
+    assert "if (clock == 0 && this->size_ < this->capacity_)" in h
+    assert "saved_.clear();  // the clock never became valid" not in h
+    assert 'state = "failed"' in h and 'fw.state === "failed"' in (ROOT / "web/device-page.html").read_text()

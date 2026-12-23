@@ -1,9 +1,10 @@
 # Scanner findings accepted on purpose, each with the owner's reason (STANDARD.md 3.1). One package at one exact
 # version: the acceptance lapses by itself when the pinned version changes. Checked by scripts/audit_deps.py.
-- package: filelock
-  version: "4.2.6"
-  pinned_by: "esphome 2026.11.2 (requirements-firmware.txt)"
+- package: pillow
+  version: "13.0.0"
+  pinned_by: "esphome 2026.12.2 (requirements-firmware.txt)"
   reason: >-
-    Build-time only: ESPHome pins this exact version and it runs on the build machine, never on the device.
-    No ESPHome release with a fixed filelock yet; lapses when ESPHome moves to a new filelock.
-  accepted: "2026-12-08 by the owner"
+    Build-time only: ESPHome pins this exact version and it runs on the build machine, never on the device; this
+    firmware uses no image components, so ImageMath never sees untrusted images. No fixed pillow release yet; lapses
+    when ESPHome moves to a new pillow.
+  accepted: "2026-12-23 by the owner"

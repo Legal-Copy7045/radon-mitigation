@@ -3,12 +3,14 @@
 //   entity: sensor.radon_fan_monitor_suction                         (default)
 //   threshold_entity: number.radon_fan_monitor_vacuum_alarm_threshold  (default)
 //   hours: 24                                                        (default)
+//   unit: pa | inwc | mmwc | mbar | psi                               (default pa: the reading and graph units)
 class RadonManometerCard extends HTMLElement {
   setConfig(config) {
     this._config = Object.assign({
       entity: "sensor.radon_fan_monitor_suction",
       threshold_entity: "number.radon_fan_monitor_vacuum_alarm_threshold",
       hours: 24,
+      unit: "pa",
       title: "Radon system suction",
     }, config || {});
     if (!(this._config.hours > 0)) throw new Error("hours must be a positive number");
@@ -28,13 +30,15 @@ class RadonManometerCard extends HTMLElement {
     this._hass = hass;
     const st = hass.states[this._config.entity];
     const th = hass.states[this._config.threshold_entity];
-    const pa = st ? parseFloat(st.state) : NaN;
-    const threshold = th ? parseFloat(th.state) : undefined;
+    // Home Assistant may show the sensor in another unit (psi in a US-units setup): convert back to pascals.
+    this._uom = st ? st.attributes.unit_of_measurement : undefined;
+    const pa = st ? RadonManometer.haToPa(parseFloat(st.state), this._uom) : NaN;
+    const threshold = th ? RadonManometer.haToPa(parseFloat(th.state), th.attributes.unit_of_measurement) : undefined;
     this._threshold = isFinite(threshold) ? threshold : undefined;
     const key = st ? st.last_updated : "";
     if (key !== this._lastKey) {
       this._lastKey = key;
-      this.shadowRoot.querySelector(".twin").innerHTML = RadonManometer.manometerSvg(pa, { threshold: this._threshold });
+      this.shadowRoot.querySelector(".twin").innerHTML = RadonManometer.manometerSvg(pa, { threshold: this._threshold, unit: this._config.unit });
       if (isFinite(pa) && st) this._points.push({ t: Date.parse(st.last_updated), pa: pa });
       this._drawChart();
     }
@@ -55,7 +59,7 @@ class RadonManometerCard extends HTMLElement {
         no_attributes: true,
       });
       const rows = res[this._config.entity] || [];
-      this._points = rows.map((r) => ({ t: (r.lu || r.lc) * 1000, pa: isFinite(parseFloat(r.s)) ? parseFloat(r.s) : null }));
+      this._points = rows.map((r) => ({ t: (r.lu || r.lc) * 1000, pa: isFinite(parseFloat(r.s)) ? RadonManometer.haToPa(parseFloat(r.s), this._uom) : null }));
       this._drawChart();
     } catch (e) {
       this._fetched = Date.now() - 4 * 60 * 1000; // retry in a minute
@@ -64,7 +68,7 @@ class RadonManometerCard extends HTMLElement {
 
   _drawChart() {
     this.shadowRoot.querySelector(".chart").innerHTML =
-      RadonManometer.chartSvg(this._points, { threshold: this._threshold, hours: this._config.hours, gapMs: 30 * 60 * 1000, width: 440, height: 200 });
+      RadonManometer.chartSvg(this._points, { threshold: this._threshold, hours: this._config.hours, unit: this._config.unit, gapMs: 30 * 60 * 1000, width: 440, height: 200 });
   }
 
   getCardSize() { return 5; }
