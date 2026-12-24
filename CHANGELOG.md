@@ -2,6 +2,15 @@
 
 All notable changes to this project. Newest first; format from [Keep a Changelog](https://keepachangelog.com).
 
+## [0.1.7] - 2026-12-24
+
+### Added
+- **Live (1 s)** on the device page: shows the last 5 minutes with the sensor's unsmoothed reading every second,
+  labelled by the minute. It's jumpier than the usual reading, which is a 30-second average (the alarm and Home
+  Assistant keep using that, every 10 seconds). Picking a range turns Live off, and it is never remembered, so the
+  device is only asked every second while someone is watching. The device serves the reading read-only at
+  `GET /live.json`.
+
 ## [0.1.6] - 2026-12-23
 
 ### Added

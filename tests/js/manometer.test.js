@@ -100,3 +100,10 @@ test("the 1-hour view labels the time axis in minutes", () => {
   const day = (M.chartSvg(pts, { hours: 24, now }).match(/text-anchor="middle"[^>]*>[^<]*/g) || []).map((x) => x.split(">")[1]);
   assert.deepEqual(day, ["-24h", "-18h", "-12h", "-6h", "now"]);
 });
+
+test("the 5-minute Live view labels every minute", () => {
+  const now = Date.UTC(2026, 0, 1);
+  const pts = [-170, -168].map((pa, i) => ({ t: now - (1 - i) * 1000, pa }));
+  const ticks = (M.chartSvg(pts, { hours: 5 / 60, now }).match(/text-anchor="middle"[^>]*>[^<]*/g) || []).map((x) => x.split(">")[1]);
+  assert.deepEqual(ticks, ["-5m", "-4m", "-3m", "-2m", "-1m", "now"]);
+});
