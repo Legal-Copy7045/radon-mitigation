@@ -2,7 +2,8 @@
 // Keeps a ring buffer of interval averages of one sensor (deci-units in int16) and serves them as JSON at
 // GET /history.json: {"interval_s":300,"age_s":12,"now":-151.2,"threshold":75,"pa":[...oldest -> newest]}
 // (now/threshold null when unknown; a pa entry is null for a period with no readings, so every entry is exactly one
-// interval after the one before), and the device page at GET /. With a clock (time_id) the history is also saved to
+// interval after the one before), and the device page at GET /. With raw_id it also serves GET /live.json:
+// {"pa":-150.3} (the latest one-second reading, unsmoothed; null when unknown), for the page's Live view. With a clock (time_id) the history is also saved to
 // flash every 30 minutes and before a restart, and put back after a restart or power cut with the time it was off
 // shown as a gap; without a clock it is RAM only.
 // With an update entity (the released firmware's http_request update) it also serves GET /firmware.json and takes
@@ -49,6 +50,7 @@ class RadonHistory final : public AsyncWebHandler, public Component {
   explicit RadonHistory(web_server_base::WebServerBase *base) : base_(base) {}
   void set_sensor(sensor::Sensor *s) { this->sensor_ = s; }
   void set_threshold(number::Number *n) { this->threshold_ = n; }
+  void set_raw(sensor::Sensor *s) { this->raw_ = s; }
   void set_interval_s(uint32_t s) { this->interval_s_ = s; }
   void set_points(uint16_t n) { this->capacity_ = n; }
 #ifdef USE_UPDATE
@@ -143,7 +145,8 @@ class RadonHistory final : public AsyncWebHandler, public Component {
     char url_buf[AsyncWebServerRequest::URL_BUF_SIZE];
     auto url = request->url_to(url_buf);
     if (request->method() == HTTP_GET)
-      return url == "/history.json" || url == "/" || (this->has_update_() && url == "/firmware.json");
+      return url == "/history.json" || url == "/" || (this->has_update_() && url == "/firmware.json") ||
+             (this->raw_ != nullptr && url == "/live.json");
     if (request->method() == HTTP_POST)
       return this->has_update_() && (url == "/firmware/check" || url == "/firmware/install");
     return false;
@@ -154,6 +157,14 @@ class RadonHistory final : public AsyncWebHandler, public Component {
     auto url = req->url_to(url_buf);
     if (url == "/") {
       req->send(200, "text/html; charset=utf-8", DEVICE_PAGE);
+      return;
+    }
+    if (url == "/live.json") {  // canHandle only takes it with a raw sensor
+      AsyncResponseStream *stream = req->beginResponseStream("application/json");
+      stream->print("{\"pa\":");
+      this->print_value_(stream, this->raw_->has_state() ? this->raw_->state : NAN);
+      stream->print("}");
+      req->send(stream);
       return;
     }
 #ifdef USE_UPDATE
@@ -435,6 +446,7 @@ class RadonHistory final : public AsyncWebHandler, public Component {
 #endif
   web_server_base::WebServerBase *base_;
   sensor::Sensor *sensor_{nullptr};
+  sensor::Sensor *raw_{nullptr};  // optional: the unsmoothed one-second reading, served at /live.json
   number::Number *threshold_{nullptr};
   uint32_t interval_s_{300};
   uint16_t capacity_{2016};

@@ -212,3 +212,16 @@ def test_saved_history_waits_for_the_clock_and_failed_installs_show():
     assert "if (clock == 0 && this->size_ < this->capacity_)" in h
     assert "saved_.clear();  // the clock never became valid" not in h
     assert 'state = "failed"' in h and 'fw.state === "failed"' in (ROOT / "web/device-page.html").read_text()
+
+
+def test_live_view_serves_the_one_second_reading_read_only():
+    h = (ROOT / "components/radon_history/radon_history.h").read_text()
+    core = (ROOT / "firmware/_core.yaml").read_text()
+    page = (ROOT / "web/device-page.html").read_text()
+    assert "raw_id: suction_raw" in core
+    # a GET only, and only when the raw sensor is wired up
+    assert '(this->raw_ != nullptr && url == "/live.json")' in h
+    assert 'if (request->method() == HTTP_GET)' in h
+    # the page polls every second only while Live is on, and never remembers it
+    assert 'liveTimer = setInterval(liveLoad, 1000);' in page
+    assert 'radon-live' not in page

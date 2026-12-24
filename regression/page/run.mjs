@@ -65,6 +65,7 @@ for (const v of views) {
       if (u.endsWith("/history.json") && v.dropAfter !== undefined && served++ >= v.dropAfter) return r.abort();
       if (u === "http://device.test/") return r.fulfill({ contentType: "text/html", body: v.html });
       if (u.endsWith("/history.json")) return r.fulfill({ contentType: "application/json", body: JSON.stringify(v.history || history) });
+      if (u.endsWith("/live.json")) return r.fulfill({ contentType: "application/json", body: JSON.stringify({ pa: -149.7 }) });
       if (u.endsWith("/firmware.json")) return r.fulfill({ contentType: "application/json", body: JSON.stringify(firmware) });
       if (u.includes("/esp-web-tools/")) return r.fulfill({ contentType: "text/javascript", body: "" }); // served from the site
       return r.abort();

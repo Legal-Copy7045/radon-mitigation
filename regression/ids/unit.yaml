@@ -35,3 +35,5 @@ UNIT-0034: "pytest:tests.test_history_host::test_saved_history_is_restored_with_
 UNIT-0035: "node:test::a stopped fan reading just above zero is not called swapped tubes"
 UNIT-0036: "node:test::zoom fits the graph to the readings and leaves out an alarm line outside them"
 UNIT-0037: "node:test::the 1-hour view labels the time axis in minutes"
+UNIT-0038: "pytest:tests.test_firmware_config::test_live_view_serves_the_one_second_reading_read_only"
+UNIT-0039: "node:test::the 5-minute Live view labels every minute"

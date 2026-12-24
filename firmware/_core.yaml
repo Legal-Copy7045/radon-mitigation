@@ -21,7 +21,7 @@ esphome:
   min_version: 2026.12.0
   project:
     name: legal-copy7045.radon-fan-monitor
-    version: "0.1.6"
+    version: "0.1.7"
 
 esp32:
   board: esp32-s3-devkitc-1
@@ -41,6 +41,7 @@ external_components:
 # Install, which can only install the published release.
 radon_history:
   sensor_id: suction
+  raw_id: suction_raw          # the one-second reading, for the device page's Live (1 s) view only
   threshold_id: vacuum_threshold
   time_id: sntp_time
   interval: 300s

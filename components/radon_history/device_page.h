@@ -9,6 +9,7 @@ static const char DEVICE_PAGE[] = R"RADON(<!DOCTYPE html>
 <title>Radon fan monitor</title>
 <style>
   * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
   body { font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; margin: 0; background: #fff; color: #111827; }
   .wrap { max-width: 1120px; margin: 0 auto; padding: 0 24px; }
   .band { color: #fff; background: #374151; padding: 28px 0 36px; transition: background .3s; }
@@ -89,12 +90,15 @@ static const char DEVICE_PAGE[] = R"RADON(<!DOCTYPE html>
     <section>
       <div class="range"><h2>Suction history</h2>
         <div class="seg" role="group" aria-label="Range"><button data-h="1" aria-pressed="false">1 hour</button><button data-h="24" aria-pressed="true">24 hours</button><button data-h="168" aria-pressed="false">7 days</button></div>
+        <div class="seg" id="live-wrap" hidden><button id="live" aria-pressed="false" title="Show the last 5 minutes with the unsmoothed reading every second">Live (1 s)</button></div>
         <div class="seg"><button id="zoom" aria-pressed="false" title="Fit the graph to the readings, so small changes show">Zoom to readings</button></div>
         <label>Units<select id="unit"><option value="pa">Pa</option><option value="inwc">in WC</option><option value="mmwc">mm WC</option><option value="mbar">mbar</option><option value="psi">psi</option></select></label></div>
       <div id="chart"></div>
       <p class="note">Five-minute averages kept on the device for 7 days, through restarts and power cuts (a power cut can
         lose up to the last 30 minutes, and the time it was off shows as a gap). Home Assistant keeps the long-term
-        history. The 1-hour view adds the readings this page has fetched every 10 seconds while it's open. Zoom to readings fits the graph to the readings so small changes show; the alarm line then appears only
+        history. The 1-hour view adds the readings this page has fetched every 10 seconds while it's open; Live (1 s)
+      shows the last 5 minutes with the unsmoothed reading every second (it's jumpier: the alarm uses the 30-second
+      average); picking a range turns it off. Zoom to readings fits the graph to the readings so small changes show; the alarm line then appears only
       if it's in range. The units and zoom choices are remembered by this browser.</p>
     </section>
   </div>
@@ -290,7 +294,7 @@ var RadonManometer = (function () {
       s.push('<text x="' + (padL - 4) + '" y="' + (yv + 4) + '" font-size="11" text-anchor="end" fill="currentColor" fill-opacity="0.7">' + label + '</text>');
     }
     s.push('<text x="4" y="11" font-size="11" font-weight="600" fill="currentColor" fill-opacity="0.7">' + k.name.replace('"', '&quot;') + '</text>');
-    var hours = opts.hours || 24, tickH = hours <= 1 ? 0.25 : hours <= 24 ? 6 : 24;
+    var hours = opts.hours || 24, tickH = hours <= 0.1 ? 1 / 60 : hours <= 1 ? 0.25 : hours <= 24 ? 6 : 24;
     for (var h = 0; h <= hours + 1e-9; h += tickH) {
       var tx = x(t0 + h * 3600 * 1000), ago = hours - h;
       var label = ago < 1e-9 ? 'now' : hours <= 1 ? '-' + Math.round(ago * 60) + 'm' : '-' + ago + 'h';
@@ -389,12 +393,48 @@ if (typeof module !== "undefined" && module.exports) module.exports = RadonManom
   // For the 1-hour view, the readings this page has fetched (every 10 s) join the device's five-minute averages,
   // so the last hour has detail; the device keeps only the averages, so a freshly opened page fills in as it runs.
   var live = [];
+  // Live (1 s): while it is on, the page also fetches the device's unsmoothed one-second reading every second and
+  // the graph shows the last 5 minutes. Picking a range turns it off. It is never remembered, so the device isn't
+  // polled every second unless asked.
+  var LIVE_HOURS = 5 / 60;
+  var raw = [], liveOn = false, liveTimer = null;
   function chartPoints() {
     var pts = M.devicePoints(last);
-    if (hours > 1) return pts;
+    if (hours > 1 && !liveOn) return pts;
     var since = live.length ? live[0].t : Infinity;
-    return pts.filter(function (p) { return p.t < since; }).concat(live);
+    pts = pts.filter(function (p) { return p.t < since; }).concat(live);
+    if (!liveOn || !raw.length) return pts;
+    return pts.filter(function (p) { return p.t < raw[0].t; }).concat(raw);
   }
+  function liveLoad() {
+    fetch("/live.json", { cache: "no-store" }).then(function (r) {
+      if (!r.ok) throw 0;
+      return r.json();
+    }).then(function (j) {
+      if (!liveOn) return;
+      raw.push({ t: Date.now(), pa: j.pa === null ? null : j.pa });
+      while (raw.length && raw[0].t < Date.now() - LIVE_HOURS * 3600000) raw.shift();
+      render();
+    }).catch(function () {});
+  }
+  function setLive(on) {
+    liveOn = on;
+    document.getElementById("live").setAttribute("aria-pressed", on ? "true" : "false");
+    clearInterval(liveTimer);
+    raw = [];
+    Array.prototype.forEach.call(document.querySelectorAll(".seg button[data-h]"), function (o) {
+      o.setAttribute("aria-pressed", !on && +o.getAttribute("data-h") === hours ? "true" : "false");
+    });
+    if (on) {
+      liveTimer = setInterval(liveLoad, 1000);
+      liveLoad();
+    }
+    render();
+  }
+  document.getElementById("live").addEventListener("click", function () { setLive(!liveOn); });
+  fetch("/live.json", { cache: "no-store" }).then(function (r) {
+    if (r.ok) document.getElementById("live-wrap").hidden = false;
+  }).catch(function () {});
   function render() {
     if (!last) return;
     if (misses >= 2) { lost(); return; }
@@ -417,7 +457,7 @@ if (typeof module !== "undefined" && module.exports) module.exports = RadonManom
       setText("t-weak", text(weak, unit));
     } else { setText("t-avg", "\u2013"); setText("t-weak", "\u2013"); }
     document.getElementById("twin").innerHTML = M.manometerSvg(now === null ? NaN : now, { threshold: thr, unit: unit, color: color, readout: false });
-    document.getElementById("chart").innerHTML = M.chartSvg(chartPoints(), { threshold: thr, hours: hours, unit: unit, zoom: zoom,
+    document.getElementById("chart").innerHTML = M.chartSvg(chartPoints(), { threshold: thr, hours: liveOn ? LIVE_HOURS : hours, unit: unit, zoom: zoom,
       width: Math.max(300, Math.round(document.getElementById("chart").clientWidth)), height: 260 });
   }
   function load() {
@@ -438,12 +478,16 @@ if (typeof module !== "undefined" && module.exports) module.exports = RadonManom
       if (!last || misses >= 2) lost();
     });
   }
-  Array.prototype.forEach.call(document.querySelectorAll(".seg button[data-h]"), function (b) {
-    b.addEventListener("click", function () {
-      hours = +b.getAttribute("data-h");
-      Array.prototype.forEach.call(document.querySelectorAll(".seg button[data-h]"), function (o) { o.setAttribute("aria-pressed", o === b ? "true" : "false"); });
-      render();
+  function pickRange(h) {
+    hours = h;
+    Array.prototype.forEach.call(document.querySelectorAll(".seg button[data-h]"), function (o) {
+      o.setAttribute("aria-pressed", +o.getAttribute("data-h") === h ? "true" : "false");
     });
+    if (liveOn) { setLive(false); return; }  // a range turns Live off, so the device isn't polled every second
+    render();
+  }
+  Array.prototype.forEach.call(document.querySelectorAll(".seg button[data-h]"), function (b) {
+    b.addEventListener("click", function () { pickRange(+b.getAttribute("data-h")); });
   });
   window.addEventListener("resize", render);
   var fw = null;
