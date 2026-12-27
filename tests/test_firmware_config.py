@@ -61,7 +61,7 @@ def test_released_firmware_has_no_secrets_and_updates_itself():
     assert c["http_request"].get("verify_ssl", True) is True
     (upd,) = c["update"]
     assert upd["platform"] == "http_request"
-    assert upd["source"] == "https://legal-copy7045.github.io/radon-mitigation/manifest.json"
+    assert upd["source"] == "https://radon.suspicious-goose.com/manifest.json"
     assert c["radon_history"]["update_id"] == upd["id"]  # Check and Install on the device page
 
 

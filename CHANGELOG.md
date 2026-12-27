@@ -2,6 +2,12 @@
 
 All notable changes to this project. Newest first; format from [Keep a Changelog](https://keepachangelog.com).
 
+## [0.1.8] - 2026-12-27
+
+### Changed
+- Firmware updates and the installer have their own address, `radon.suspicious-goose.com`. Nothing about the readings or
+  the alarm changes. The old address keeps working for devices that haven't updated yet.
+
 ## [0.1.7] - 2026-12-24
 
 ### Added
