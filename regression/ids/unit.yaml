@@ -37,3 +37,5 @@ UNIT-0036: "node:test::zoom fits the graph to the readings and leaves out an ala
 UNIT-0037: "node:test::the 1-hour view labels the time axis in minutes"
 UNIT-0038: "pytest:tests.test_firmware_config::test_live_view_serves_the_one_second_reading_read_only"
 UNIT-0039: "node:test::the 5-minute Live view labels every minute"
+UNIT-0040: "pytest:tests.test_firmware_config::test_renamed_device_keeps_its_address_and_update_path"
+UNIT-0041: "pytest:tests.test_firmware_config::test_printed_box_files_are_readable"
