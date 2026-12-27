@@ -19,7 +19,7 @@ the snaps were only simulated. Expect to adjust the fit after the first print.
 
 ## Print
 
-PLA, 0.2 mm layers, 3 walls, 20% infill, no supports, about 125 g. PLA softens at about 130 °F (55 °C): keep the box
+PLA, 0.2 mm layers, 3 walls, 20% infill, no supports, about 145 g. PLA softens at about 130 °F (55 °C): keep the box
 out of hot attics and direct sun, or print it in PETG.
 
 Also needed: two cable ties about 0.3 in (8 mm) wide and at least 15 in (380 mm) long, and one 4 in (100 mm) tie.
@@ -30,6 +30,10 @@ Also needed: two cable ties about 0.3 in (8 mm) wide and at least 15 in (380 mm)
 - The ESP32 board is about 28 x 57 mm plus its antenna, and the cable is in the port marked **COM** (or UART).
 
 ## Assemble
+
+![Inside the box with the lid off, labeled: the ESP32 board across the top on the two inner walls, the pressure sensor clipped in at the bottom left, the breadboard with its resistors loose at the bottom right, and the USB cable leaving through the right side with a small tie just inside the wall](images/enclosure-inside.png)
+
+The picture calls the breadboard the resistor block. The tubes connect to the two ports at the bottom.
 
 1. Unplug the USB cable. Push both tubes onto the sensor before mounting it.
 2. Hold the sensor barbs down, printed face toward you: SENSIRION reads upside down, with its **S on the right**.
