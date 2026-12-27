@@ -26,7 +26,7 @@ Also needed: two cable ties about 0.3 in (8 mm) wide and at least 15 in (380 mm)
 
 **Check first:**
 - The pipe measures about 11 in (279 mm) around.
-- The USB cable is under 0.24 in (6.2 mm) thick.
+- The USB cable is under 0.27 in (7 mm) thick.
 - The ESP32 board is about 28 x 57 mm plus its antenna, and the cable is in the port marked **COM** (or UART).
 
 ## Assemble
