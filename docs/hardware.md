@@ -73,7 +73,7 @@ If the reading is positive with the fan running, the tubes are on the wrong port
 ## Install and set up
 
 **From the web installer (easiest):**
-1. Open the installer page (GitHub Pages for this repository: `https://legal-copy7045.github.io/radon-mitigation/`)
+1. Open the installer page (`https://radon.suspicious-goose.com/`)
    in Chrome or Edge on a computer, plug the board's **UART** USB-C port (labelled COM on some boards, not the one
    labelled USB) into the computer and click *Connect and install*. Enter your Wi-Fi details when asked. If it
    doesn't ask, you're on the other port: move the cable, click *Connect* again and choose *Configure Wi-Fi*. The released firmware has no setup hotspot: to change Wi-Fi later, plug it in over USB and

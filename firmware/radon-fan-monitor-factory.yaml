@@ -40,7 +40,7 @@ update:
   - platform: http_request
     id: firmware_update
     name: Firmware
-    source: https://legal-copy7045.github.io/radon-mitigation/manifest.json
+    source: https://radon.suspicious-goose.com/manifest.json
     update_interval: 6h
 
 radon_history:
