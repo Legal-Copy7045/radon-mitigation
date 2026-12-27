@@ -13,6 +13,7 @@ page: [docs/dashboard.md](docs/dashboard.md).
 |---|---|
 | `firmware/` | ESPHome configs: `_core.yaml` (the device), `radon-fan-monitor.yaml` (your own build with `secrets.yaml`), `radon-fan-monitor-factory.yaml` (the web-installer build). |
 | `components/radon_history/` | Keeps 7 days of readings on the device and serves the device page. |
+| `enclosure/` | The 3D-printable box: [docs/enclosure.md](docs/enclosure.md). |
 | `web/` | Sources of the manometer twin, the HA card, the device page and the installer page (`python3 scripts/build_web.py` regenerates the built files). |
 | `homeassistant/` | A notification package, and `www/radon-manometer-card.js`, the dashboard card. |
 | `scripts/firmware_check.sh` | Validates or compiles every device config (used by CI). |

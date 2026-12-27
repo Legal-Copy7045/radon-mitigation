@@ -4,6 +4,10 @@ All notable changes to this project. Newest first; format from [Keep a Changelog
 
 ## [0.2.0] - 2026-12-27
 
+### Added
+- A 3D-printable box that straps to the suction pipe: one plate, no screws, with a clip-in mount for the sensor
+  (`enclosure/`, docs/enclosure.md). Not test-printed yet.
+
 ### Changed
 - The device is now shown as **Radon airflow monitor** (it was Radon fan monitor) on its page, in the installer and
   docs, and in Home Assistant. Its address (`radon-fan-monitor.local`), firmware file names and update path stay the
