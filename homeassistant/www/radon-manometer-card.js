@@ -250,8 +250,17 @@ class RadonManometerCard extends HTMLElement {
     this.shadowRoot.querySelector(".card-header").textContent = this._config.title;
   }
 
+  // A device added since version 0.2.0 has ids starting radon_airflow_monitor: use those if the defaults don't exist.
+  _useIdsThatExist(states) {
+    for (const k of ["entity", "threshold_entity"]) {
+      const other = this._config[k].replace(".radon_fan_monitor_", ".radon_airflow_monitor_");
+      if (!states[this._config[k]] && states[other]) this._config[k] = other;
+    }
+  }
+
   set hass(hass) {
     this._hass = hass;
+    this._useIdsThatExist(hass.states);
     const st = hass.states[this._config.entity];
     const th = hass.states[this._config.threshold_entity];
     // Home Assistant may show the sensor in another unit (psi in a US-units setup): convert back to pascals.
@@ -263,7 +272,7 @@ class RadonManometerCard extends HTMLElement {
     if (key !== this._lastKey) {
       this._lastKey = key;
       this.shadowRoot.querySelector(".twin").innerHTML = RadonManometer.manometerSvg(pa, { threshold: this._threshold, unit: this._config.unit });
-      if (isFinite(pa) && st) this._points.push({ t: Date.parse(st.last_updated), pa: pa });
+      if (st) this._points.push({ t: Date.parse(st.last_updated), pa: isFinite(pa) ? pa : null }); // null: a gap
       this._drawChart();
     }
     if (Date.now() - this._fetched > 5 * 60 * 1000) this._fetchHistory();

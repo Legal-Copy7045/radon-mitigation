@@ -12,7 +12,20 @@ All notable changes to this project. Newest first; format from [Keep a Changelog
 - The device is now shown as **Radon airflow monitor** (it was Radon fan monitor) on its page, in the installer and
   docs, and in Home Assistant. Its address (`radon-fan-monitor.local`), firmware file names and update path stay the
   same, and a device already in Home Assistant should keep its entity ids. One added from now on may get ids starting
-  `radon_airflow_monitor`: see docs/dashboard.md for the card's settings.
+  `radon_airflow_monitor`: the card and the notification package now work with either.
+- The weekly CodeQL scan covers the project's JavaScript too.
+
+### Fixed
+- **Vacuum lost** no longer clears after a single good reading: it needs 30 seconds of good readings without a break.
+- The device no longer restarts every 15 minutes while Home Assistant is away, which started the alarm delay again.
+- The card's graph shows a gap, not a line, while there is no reading.
+- Check and Install on the device page say why when the device refuses them.
+- After a sensor fault, the page and docs say to restart the device once the wiring is fixed.
+
+### Security
+- A client that reads the history very slowly can no longer hold up the device's main loop and make it restart.
+- The docs now say to restart or unplug the device after removing it from Home Assistant, and that anyone on the home
+  network can install the published update.
 
 ## [0.1.7] - 2026-12-24
 

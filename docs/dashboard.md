@@ -26,8 +26,8 @@ title: Radon system suction
 ```
 
 The defaults are the entity ids of a device added to Home Assistant before version 0.2.0, which keeps them. A device
-added since is named *Radon airflow monitor*, so its ids may start with `radon_airflow_monitor`: set `entity` and
-`threshold_entity` to match.
+added since is named *Radon airflow monitor*, so its ids may start with `radon_airflow_monitor`: the card uses
+those when the defaults don't exist, and the notification package listens for both.
 
 The left column is the pipe side: suction pulls it up, and the scale reads the whole value in inches of water, like
 an Easy-Read manometer. The red dashed line is the alarm threshold.

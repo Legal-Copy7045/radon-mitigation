@@ -198,6 +198,12 @@ class RadonHistory final : public AsyncWebHandler, public Component {
     }
 #endif
     AsyncResponseStream *stream = req->beginResponseStream("application/json");
+    this->print_history_(stream);
+    req->send(stream);  // the lock is free here: a slow client must never hold up loop()
+  }
+
+  // The body of /history.json.
+  void print_history_(AsyncResponseStream *stream) {
     std::lock_guard<std::mutex> lock(this->buf_mutex_);
     const uint32_t age = this->size_ ? (millis() - this->last_push_ms_) / 1000UL : 0;
     stream->printf("{\"interval_s\":%u,\"age_s\":%u,\"now\":", (unsigned) this->interval_s_, (unsigned) age);
@@ -216,7 +222,6 @@ class RadonHistory final : public AsyncWebHandler, public Component {
       stream->printf("%s%s%d.%d", i ? "," : "", d < 0 ? "-" : "", a / 10, a % 10);
     }
     stream->print("]}");
-    req->send(stream);
   }
 
   float get_setup_priority() const override { return setup_priority::WIFI - 1.0f; }

@@ -39,3 +39,5 @@ UNIT-0038: "pytest:tests.test_firmware_config::test_live_view_serves_the_one_sec
 UNIT-0039: "node:test::the 5-minute Live view labels every minute"
 UNIT-0040: "pytest:tests.test_firmware_config::test_renamed_device_keeps_its_address_and_update_path"
 UNIT-0041: "pytest:tests.test_firmware_config::test_printed_box_files_are_readable"
+UNIT-0042: "pytest:tests.test_alarm_host::test_vacuum_alarm_holds_through_single_good_readings"
+UNIT-0043: "pytest:tests.test_alarm_host::test_device_does_not_restart_when_home_assistant_is_away"

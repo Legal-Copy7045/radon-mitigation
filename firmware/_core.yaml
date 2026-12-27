@@ -57,6 +57,11 @@ i2c:
   scl: ${i2c_scl}
   frequency: 100kHz
 
+# Never restart because Home Assistant is away (ESPHome's default is after 15 minutes): the alarm, its LED and the
+# device page work without it, and a restart would start the alarm delay again.
+api:
+  reboot_timeout: 0s
+
 globals:
   - id: last_reading_ms         # when the sensor last gave a valid reading
     type: uint32_t
@@ -142,14 +147,28 @@ binary_sensor:
     id: vacuum_low
     name: Vacuum lost
     device_class: problem
+    # Both waits are here, not in delayed_on/delayed_off filters: chained, a weak reading never reaches delayed_off, so
+    # one good reading would clear the alarm 30 s later. Returning {} keeps the last state.
     lambda: |-
-      if (id(sensor_fault).state) return {};      // unknown while the sensor is faulty (cleared by sensor_fault)
+      static bool started = false, was_weak = false;
+      static uint32_t since = 0;
+      if (id(sensor_fault).state) {               // unknown while the sensor is faulty (cleared by sensor_fault)
+        started = false;
+        return {};
+      }
       const float pa = id(suction).state;
       if (std::isnan(pa)) return {};
-      return pa > -id(vacuum_threshold).state;  // reads negative when working
-    filters:
-      - delayed_on: !lambda "return (uint32_t) id(alarm_delay_min).state * 60000;"
-      - delayed_off: 30s
+      const bool weak = pa > -id(vacuum_threshold).state;  // reads negative when working
+      const uint32_t now = millis();
+      if (!started || weak != was_weak) {
+        started = true;
+        was_weak = weak;
+        since = now;
+      }
+      // ON after the alarm delay of weak readings without a break; OFF after 30 s of good ones without a break.
+      const uint32_t wait = weak ? (uint32_t) id(alarm_delay_min).state * 60000 : 30000;
+      if (now - since < wait) return {};
+      return weak;
 
   # ON = the sensor has given no valid reading for 30 s (unplugged, broken wire, I2C fault).
   - platform: template
