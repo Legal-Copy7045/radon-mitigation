@@ -2,6 +2,14 @@
 
 All notable changes to this project. Newest first; format from [Keep a Changelog](https://keepachangelog.com).
 
+## [0.2.0] - 2026-12-27
+
+### Changed
+- The device is now shown as **Radon airflow monitor** (it was Radon fan monitor) on its page, in the installer and
+  docs, and in Home Assistant. Its address (`radon-fan-monitor.local`), firmware file names and update path stay the
+  same, and a device already in Home Assistant should keep its entity ids. One added from now on may get ids starting
+  `radon_airflow_monitor`: see docs/dashboard.md for the card's settings.
+
 ## [0.1.7] - 2026-12-24
 
 ### Added

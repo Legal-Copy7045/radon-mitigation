@@ -83,5 +83,5 @@ class RadonManometerCard extends HTMLElement {
 if (!customElements.get("radon-manometer-card")) customElements.define("radon-manometer-card", RadonManometerCard);
 window.customCards = window.customCards || [];
 if (!window.customCards.some((c) => c.type === "radon-manometer-card")) {
-  window.customCards.push({ type: "radon-manometer-card", name: "Radon manometer", description: "Manometer twin and history of the radon fan monitor's suction." });
+  window.customCards.push({ type: "radon-manometer-card", name: "Radon manometer", description: "Manometer twin and history of the radon airflow monitor's suction." });
 }

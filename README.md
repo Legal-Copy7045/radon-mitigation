@@ -1,4 +1,4 @@
-# Radon fan monitor
+# Radon airflow monitor
 
 An ESP32-S3 with a low-range differential pressure sensor that watches the suction pipe of a radon mitigation
 system, so Home Assistant knows the fan is really holding a sub-slab vacuum and raises an alert when it isn't.

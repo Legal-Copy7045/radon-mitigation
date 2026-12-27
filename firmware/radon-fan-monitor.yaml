@@ -1,4 +1,4 @@
-# Your own radon fan monitor config: the device (_core.yaml) plus your network and secrets.
+# Your own radon airflow monitor config: the device (_core.yaml) plus your network and secrets.
 # Secrets: copy secrets.example.yaml to secrets.yaml (git-ignored). This build always encrypts the Home Assistant
 # API and needs a password for updates over Wi-Fi.
 # A development build, flashed over USB or pushed with `esphome run` and the OTA password. Most devices run the

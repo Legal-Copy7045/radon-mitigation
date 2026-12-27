@@ -6,7 +6,7 @@ static const char DEVICE_PAGE[] = R"RADON(<!DOCTYPE html>
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Radon fan monitor</title>
+<title>Radon airflow monitor</title>
 <style>
   * { box-sizing: border-box; }
   [hidden] { display: none !important; }
@@ -71,7 +71,7 @@ static const char DEVICE_PAGE[] = R"RADON(<!DOCTYPE html>
 <header class="band" id="band" data-state="unknown">
   <div class="wrap">
     <div class="lead">
-      <span class="meta">Radon fan monitor · <span id="status">connecting</span></span>
+      <span class="meta">Radon airflow monitor · <span id="status">connecting</span></span>
       <h1 id="headline">Connecting to the monitor</h1>
       <p id="detail">The page fills in once the device answers.</p>
     </div>

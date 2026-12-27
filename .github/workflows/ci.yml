@@ -129,7 +129,7 @@ jobs:
       contents: write
     uses: Legal-Copy7045/project-standards/.github/workflows/release.yml@2e0a17c5d8cfb8788c58b3aac975456c4ec2aa0c # v1.7.1
     with:
-      title: "Radon fan monitor"
+      title: "Radon airflow monitor"
       artifact: firmware
       assets: |
         dist/*.bin

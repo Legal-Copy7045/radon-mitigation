@@ -1,4 +1,4 @@
-# Radon fan monitor: the device itself, shared by every build (radon-fan-monitor.yaml: your own config with your
+# Radon airflow monitor: the device itself, shared by every build (radon-fan-monitor.yaml: your own config with your
 # secrets; radon-fan-monitor-factory.yaml: the released firmware the web installer and updates deliver). ESP32-S3 + Sensirion SDP810-500Pa on I2C.
 #
 # Plumbing: the sensor's High ("+") port goes to a tap in the suction pipe (below the fan), the Low ("-") port stays
@@ -7,7 +7,7 @@
 
 substitutions:
   name: radon-fan-monitor
-  friendly_name: Radon fan monitor
+  friendly_name: Radon airflow monitor
   i2c_sda: GPIO8
   i2c_scl: GPIO9
   status_led: GPIO48            # the DevKitC-1's RGB LED (WS2812): GPIO48 on board v1.0, GPIO38 on v1.1
@@ -21,7 +21,7 @@ esphome:
   min_version: 2026.12.0
   project:
     name: legal-copy7045.radon-fan-monitor
-    version: "0.1.7"
+    version: "0.2.0"
 
 esp32:
   board: esp32-s3-devkitc-1

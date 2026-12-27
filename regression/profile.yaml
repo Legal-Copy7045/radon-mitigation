@@ -1,6 +1,6 @@
 # The project's regression profile (standard section 3.1). The global /regression, /walkthrough and /full-check
 # skills read this file; nothing project-specific lives in the skills.
-name: Radon fan monitor
+name: Radon airflow monitor
 type: firmware              # ha-integration | firmware | ha-app | server | magicmirror | worker | library
 ui: false                   # single read-only views, no menus or roles: no walkthrough (the page stage checks them)
 report_tz: Europe/London

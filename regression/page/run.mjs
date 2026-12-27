@@ -19,7 +19,7 @@ const read = (p) => fs.readFileSync(path.join(ROOT, p), "utf8");
 const pa = Array.from({ length: 2016 }, (_, i) =>
   (i > 1700 && i < 1708) ? -1.5 : Math.round((-150 + 8 * Math.sin((2 * Math.PI * i) / 288)) * 10) / 10);
 const history = { interval_s: 300, age_s: 40, now: -148.6, threshold: 75, pa };
-const firmware = { current: "0.1.0", latest: "0.2.0", state: "available", summary: "Radon fan monitor 0.2.0", release_url: "", progress: -1 };
+const firmware = { current: "0.1.0", latest: "0.2.0", state: "available", summary: "Radon airflow monitor 0.2.0", release_url: "", progress: -1 };
 const lib = read("web/manometer.js");
 const devicePage = read("web/device-page.html").replace("/*__MANOMETER_JS__*/", lib);
 const cardPage = `<!DOCTYPE html><html><head><meta name="viewport" content="width=device-width, initial-scale=1"></head>

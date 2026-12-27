@@ -1,6 +1,7 @@
 # Home Assistant package: a phone notification when the radon system's vacuum is lost or the sensor fails.
 # Put it in config/packages/ (with `homeassistant: packages: !include_dir_named packages` in configuration.yaml)
-# and change notify.notify to your own notify service. Entity ids match the device name "radon-fan-monitor".
+# and change notify.notify to your own notify service. Entity ids are those of a device
+# added before version 0.2.0. One added since may have ids starting "radon_airflow_monitor": change them here.
 automation:
   - id: radon_fan_vacuum_lost
     alias: Radon fan - vacuum lost

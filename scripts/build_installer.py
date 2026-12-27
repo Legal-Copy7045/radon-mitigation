@@ -59,7 +59,7 @@ def main(factory: str, ota: str, out: str, esp_web_tools: bytes | None = None) -
     shutil.copyfile(ota, site / ota_image)
     ota_md5 = hashlib.md5((site / ota_image).read_bytes()).hexdigest()  # what ESPHome's update check verifies
     manifest = {
-        "name": "Radon fan monitor",
+        "name": "Radon airflow monitor",
         "version": version,
         "home_assistant_domain": "esphome",
         "new_install_prompt_erase": True,
@@ -70,7 +70,7 @@ def main(factory: str, ota: str, out: str, esp_web_tools: bytes | None = None) -
             "ota": {
                 "path": ota_image,
                 "md5": ota_md5,
-                "summary": f"Radon fan monitor {version}",
+                "summary": f"Radon airflow monitor {version}",
                 "release_url": f"https://github.com/Legal-Copy7045/radon-mitigation/releases/tag/v{version}",
             },
         }],
