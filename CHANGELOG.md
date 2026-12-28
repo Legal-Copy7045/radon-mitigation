@@ -2,6 +2,12 @@
 
 All notable changes to this project. Newest first; format from [Keep a Changelog](https://keepachangelog.com).
 
+## [0.2.3] - 2026-12-28
+
+### Fixed
+- The goose in the device page's Firmware box is the real, shaded artwork. 0.2.2 showed the flat, four-color drawing
+  made for 3D printing. Nothing about the readings or the alarm changes.
+
 ## [0.2.2] - 2026-12-28
 
 ### Added
