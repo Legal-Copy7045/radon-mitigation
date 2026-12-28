@@ -27,6 +27,16 @@ api:
 
 provisioning:
   timeout: 30min
+  # ESPHome also closes this window on a device that has its key but hasn't joined Wi-Fi yet (a long router outage), and
+  # then turns Home Assistant away even after Wi-Fi is back. Such a device restarts and tries again. One without a key
+  # stays closed until someone restarts it.
+  on_timeout:
+    - if:
+        condition:
+          lambda: return api::global_api_server != nullptr && api::global_api_server->get_noise_ctx().has_psk();
+        then:
+          - logger.log: "No Wi-Fi 30 minutes after starting: restarting to try again"
+          - lambda: App.safe_reboot();
 
 http_request:
   verify_ssl: true

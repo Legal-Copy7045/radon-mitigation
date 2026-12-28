@@ -6,7 +6,13 @@ All notable changes to this project. Newest first; format from [Keep a Changelog
 
 ### Fixed
 - The goose in the device page's Firmware box is the real, shaded artwork. 0.2.2 showed the flat, four-color drawing
-  made for 3D printing. Nothing about the readings or the alarm changes.
+  made for 3D printing.
+- After a power cut with Wi-Fi away for more than 30 minutes, the monitor refused Home Assistant until someone restarted
+  it. It now restarts by itself every 30 minutes until Wi-Fi is back.
+- When the device refuses Check or Install, the reason stays on the page until the next press. It used to vanish within
+  5 seconds.
+- The 0.1.8 notes below said the old update address keeps working. It stopped when the GitHub account was renamed: a
+  device still on 0.1.7 or older needs one install over USB from the installer page.
 
 ## [0.2.2] - 2026-12-28
 
@@ -56,7 +62,7 @@ All notable changes to this project. Newest first; format from [Keep a Changelog
 
 ### Changed
 - Firmware updates and the installer have their own address, `radon.suspicious-goose.com`. Nothing about the readings or
-  the alarm changes. The old address keeps working for devices that haven't updated yet.
+  the alarm changes. (Corrected in 0.2.3: the old address no longer works.)
 
 ## [0.1.7] - 2026-12-24
 

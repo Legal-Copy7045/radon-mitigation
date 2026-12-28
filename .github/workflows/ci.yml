@@ -1,4 +1,4 @@
-# CI per the project standard (github.com/Legal-Copy7045/project-standards, STANDARD.md section 1).
+# CI per the project standard (github.com/suspicious-goose/project-standards, STANDARD.md section 1).
 #  - pull request: nothing while a draft; then the quick checks, and the firmware build only when its files changed;
 #  - push to main: the private-terms check, and the release path when VERSION has no tag yet (nothing is re-tested);
 #  - weekly and by hand: everything, full-history secret scan, audits; publishes nothing
