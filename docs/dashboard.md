@@ -22,12 +22,18 @@ threshold_entity: number.radon_fan_monitor_vacuum_alarm_threshold   # default: d
 hours: 24                                                         # how much history to show
 unit: pa                                                          # pa, inwc, mmwc, mbar or psi
 zoom: false                                                       # true: fit the graph to the readings
+light: true                                                       # a copy of the board's status light
 title: Radon system suction
 ```
 
 The defaults are the entity ids of a device added to Home Assistant before version 0.2.0, which keeps them. A device
 added since is named *Radon airflow monitor*, so its ids may start with `radon_airflow_monitor`: the card uses
 those when the defaults don't exist, and the notification package listens for both.
+
+**The light** copies the one on the board: steady green when suction is fine, slow red blink for vacuum lost, fast amber
+blink for a sensor fault. It is grey while the monitor is offline or starting. It uses the device's *Vacuum lost* and
+*Pressure sensor fault* sensors, found from `entity` (`sensor.<device>_suction`); if yours have other names, set
+`alarm_entity` and `fault_entity`. Without both, the light isn't shown.
 
 The left column is the pipe side: suction pulls it up, and the scale reads the whole value in inches of water, like
 an Easy-Read manometer. The red dashed line is the alarm threshold.

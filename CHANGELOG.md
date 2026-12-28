@@ -7,6 +7,8 @@ All notable changes to this project. Newest first; format from [Keep a Changelog
 ### Added
 - A 3D-printable box that straps to the suction pipe: one plate, no screws, with a clip-in mount for the sensor
   (`enclosure/`, docs/enclosure.md). Not test-printed yet.
+- The Home Assistant card shows a copy of the board's status light, in the same colors and blinks (`light: false`
+  hides it).
 
 ### Changed
 - The device is now shown as **Radon airflow monitor** (it was Radon fan monitor) on its page, in the installer and

@@ -22,17 +22,19 @@ const history = { interval_s: 300, age_s: 40, now: -148.6, threshold: 75, pa };
 const firmware = { current: "0.1.0", latest: "0.2.0", state: "available", summary: "Radon airflow monitor 0.2.0", release_url: "", progress: -1 };
 const lib = read("web/manometer.js");
 const devicePage = read("web/device-page.html").replace("/*__MANOMETER_JS__*/", lib);
-const cardPage = `<!DOCTYPE html><html><head><meta name="viewport" content="width=device-width, initial-scale=1"></head>
+const cardPage = (lost, fault, id = "radon_fan_monitor") => `<!DOCTYPE html><html><head><meta name="viewport" content="width=device-width, initial-scale=1"></head>
 <body style="margin:0;padding:8px;font-family:sans-serif"><div id="host"></div>
 <script>${read("homeassistant/www/radon-manometer-card.js")}</script>
 <script>
   const card = document.createElement("radon-manometer-card");
-  card.setConfig(RadonManometerCard.getStubConfig ? RadonManometerCard.getStubConfig() : {});
+  card.setConfig({ ...RadonManometerCard.getStubConfig(), entity: "sensor.${id}_suction", threshold_entity: "number.${id}_vacuum_alarm_threshold" });
   const now = Date.now();
   card.hass = {
     states: {
-      "sensor.radon_fan_monitor_suction": { state: "-148.6", last_updated: new Date().toISOString(), attributes: { unit_of_measurement: "Pa" } },
-      "number.radon_fan_monitor_vacuum_alarm_threshold": { state: "75", attributes: {} },
+      "sensor.${id}_suction": { state: "-148.6", last_updated: new Date().toISOString(), attributes: { unit_of_measurement: "Pa" } },
+      "number.${id}_vacuum_alarm_threshold": { state: "75", attributes: {} },
+      ...(${JSON.stringify(lost)} && { "binary_sensor.${id}_vacuum_lost": { state: "${lost}", attributes: {} } }),
+      ...(${JSON.stringify(fault)} && { "binary_sensor.${id}_pressure_sensor_fault": { state: "${fault}", attributes: {} } }),
     },
     callWS: async (msg) => ({ [msg.entity_ids[0]]: Array.from({ length: 288 }, (_, i) =>
       ({ s: String(-150 + 8 * Math.sin(i / 20)), lu: (now - (288 - i) * 300000) / 1000 })) }),
@@ -46,7 +48,11 @@ const views = [
   { name: "device page low suction", html: devicePage, twin: "svg", band: "low", history: { ...history, now: -20.4 } },
   { name: "device page fan stopped near zero", html: devicePage, twin: "svg", band: "low", history: { ...history, now: 1.2 } },
   { name: "device page connection lost", html: devicePage, twin: "svg", band: "unknown", dropAfter: 1 },
-  { name: "HA card", html: cardPage, twin: "radon-manometer-card" },
+  { name: "HA card", html: cardPage("off", "off"), twin: "radon-manometer-card", light: "ok" },
+  { name: "HA card vacuum lost", html: cardPage("on", "off", "basement_radon_fan_monitor"), twin: "radon-manometer-card", light: "lost" },
+  { name: "HA card sensor fault", html: cardPage("unknown", "on"), twin: "radon-manometer-card", light: "fault" },
+  { name: "HA card monitor offline", html: cardPage("unavailable", "unavailable"), twin: "radon-manometer-card", light: "unknown" },
+  { name: "HA card without the alarm sensors", html: cardPage(null, null), twin: "radon-manometer-card", light: "hidden" },
   { name: "installer", html: installer, twin: null },
 ];
 const sizes = { desktop: { width: 1280, height: 900 }, phone: { width: 390, height: 844 } };
@@ -86,6 +92,7 @@ for (const v of views) {
       return { scroll: document.documentElement.scrollWidth > W + 1, wide, small,
                svg: els.filter((e) => e.tagName.toLowerCase() === "svg").length,
                card: !!document.querySelector("radon-manometer-card"),
+               light: els.filter((e) => e.classList.contains("light")).map((e) => (e.hidden ? "hidden" : e.dataset.light))[0],
                band: document.getElementById("band") ? document.getElementById("band").getAttribute("data-state") : null };
     });
     const add = (check, ok, detail) => cases.push({ name: `${v.name} ${size}: ${check}`, ok, detail });
@@ -94,6 +101,8 @@ for (const v of views) {
     if (size === "phone") add("tap targets 44x44", m.small.length === 0, m.small.join(", "));
     if (v.twin) add("twin and chart drawn", m.svg >= 2, `svg elements: ${m.svg}`);
     if (v.band) add("status banner matches the reading", m.band === v.band, `banner: ${m.band}, expected ${v.band}`);
+    if (v.light) add("status light matches the board's", m.light === v.light, `light: ${m.light}, expected ${v.light}`);
+    if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/${v.name} ${size}.png` });
     await page.close();
   }
 }

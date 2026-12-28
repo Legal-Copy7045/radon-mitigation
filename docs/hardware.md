@@ -103,6 +103,11 @@ from the releases.
 
 ## The LED
 
+It is the white square on the front of the board. The small red light beside it is only power. **If it never lights:**
+some copies of the board leave the two small pads marked **RGB** unjoined. Unplug the board and bridge them with a dab
+of solder (not the pads marked **IN-OUT**, which are part of the power wiring). The Home Assistant card shows the same
+light: [dashboard.md](dashboard.md).
+
 | LED | Meaning |
 |---|---|
 | Dim green | Vacuum is fine |
