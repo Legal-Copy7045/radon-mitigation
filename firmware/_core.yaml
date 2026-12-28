@@ -202,7 +202,8 @@ light:
     channel_colors: GRB
     internal: true
 
-# The LED: dim green when all is well; slow red blink for vacuum lost; fast amber blink for a sensor fault.
+# The LED says what the device page's banner says, from the same reading and threshold, without waiting for the alarm
+# delay: dim green when suction is fine; slow red blink when it is weak; fast amber blink when there is no reading.
 interval:
   # No reading for 2 s: feed NaN through the sensors (see Suction above).
   - interval: 1s
@@ -216,8 +217,9 @@ interval:
           tick = (tick + 1) % 8;
           float r = 0, g = 0.15, b = 0;
           bool on = true;
-          if (id(sensor_fault).state) { r = 1; g = 0.5; on = tick % 2; }
-          else if (id(vacuum_low).state) { r = 1; g = 0; on = tick < 4; }
+          const float pa = id(suction).state;
+          if (id(sensor_fault).state || std::isnan(pa)) { r = 1; g = 0.5; on = tick % 2; }
+          else if (pa > -id(vacuum_threshold).state) { r = 1; g = 0; on = tick < 4; }
           auto call = on ? id(status_light).turn_on() : id(status_light).turn_off();
           if (on) call.set_rgb(r, g, b).set_brightness(0.3).set_transition_length(0);
           else call.set_transition_length(0);

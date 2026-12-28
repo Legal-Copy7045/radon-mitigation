@@ -228,14 +228,12 @@ if (typeof module !== "undefined" && module.exports) module.exports = RadonManom
 //   unit: pa | inwc | mmwc | mbar | psi                               (default pa: the reading and graph units)
 //   zoom: false                                                       (true: fit the graph to the readings)
 //   light: true                                                       (a copy of the board's status light)
-//   alarm_entity, fault_entity: the binary sensors behind the light (default: entity's own Vacuum lost and
-//   Pressure sensor fault, so binary_sensor.<device>_vacuum_lost for sensor.<device>_suction)
 // What the board's status light shows (firmware/_core.yaml), and grey when Home Assistant can't tell.
 const RADON_LIGHT = {
   ok: "Suction is fine",
-  lost: "Vacuum lost: check the fan",
-  fault: "Sensor fault: check its wires",
-  unknown: "Waiting for the monitor",
+  low: "Suction is low: check the fan",
+  none: "No reading: check the sensor's wires",
+  offline: "The monitor is offline",
 };
 
 class RadonManometerCard extends HTMLElement {
@@ -262,8 +260,8 @@ class RadonManometerCard extends HTMLElement {
         '.light[hidden]{display:none}' +
         '.led{flex:none;width:16px;height:16px;border-radius:50%;background:#9ca3af;border:1px solid rgba(0,0,0,.35)}' +
         '[data-light=ok] .led{background:#22c55e;box-shadow:0 0 8px #22c55e}' +
-        '[data-light=lost] .led{background:#ef4444;box-shadow:0 0 8px #ef4444;animation:led 2s step-end infinite}' +
-        '[data-light=fault] .led{background:#f59e0b;box-shadow:0 0 8px #f59e0b;animation:led .5s step-end infinite}' +
+        '[data-light=low] .led{background:#ef4444;box-shadow:0 0 8px #ef4444;animation:led 2s step-end infinite}' +
+        '[data-light=none] .led{background:#f59e0b;box-shadow:0 0 8px #f59e0b;animation:led .5s step-end infinite}' +
         '@keyframes led{0%{opacity:1}50%{opacity:.15}}' +
         '@media (prefers-reduced-motion:reduce){.led{animation:none!important}}</style>' +
         '<h1 class="card-header"></h1><div class="wrap"><div class="light" hidden><span class="led" aria-hidden="true"></span><span class="light-text"></span></div><div class="twin"></div><div class="chart"></div></div></ha-card>';
@@ -282,7 +280,6 @@ class RadonManometerCard extends HTMLElement {
   set hass(hass) {
     this._hass = hass;
     this._useIdsThatExist(hass.states);
-    this._drawLight(hass.states);
     const st = hass.states[this._config.entity];
     const th = hass.states[this._config.threshold_entity];
     // Home Assistant may show the sensor in another unit (psi in a US-units setup): convert back to pascals.
@@ -290,6 +287,7 @@ class RadonManometerCard extends HTMLElement {
     const pa = st ? RadonManometer.haToPa(parseFloat(st.state), this._uom) : NaN;
     const threshold = th ? RadonManometer.haToPa(parseFloat(th.state), th.attributes.unit_of_measurement) : undefined;
     this._threshold = isFinite(threshold) ? threshold : undefined;
+    this._drawLight(st, pa);
     const key = st ? st.last_updated : "";
     if (key !== this._lastKey) {
       this._lastKey = key;
@@ -300,17 +298,13 @@ class RadonManometerCard extends HTMLElement {
     if (Date.now() - this._fetched > 5 * 60 * 1000) this._fetchHistory();
   }
 
-  _drawLight(states) {
-    const own = (name) => /^sensor\..+_suction$/.test(this._config.entity)
-      ? this._config.entity.replace(/^sensor\./, "binary_sensor.").replace(/_suction$/, "_" + name) : undefined;
-    const lost = states[this._config.alarm_entity || own("vacuum_lost")];
-    const fault = states[this._config.fault_entity || own("pressure_sensor_fault")];
+  // The board's rule: the reading against the threshold now, without the alarm delay.
+  _drawLight(st, pa) {
     const el = this.shadowRoot.querySelector(".light");
-    el.hidden = !this._config.light || !lost || !fault; // never a green light without both sensors behind it
-    if (el.hidden) return;
-    const state = fault.state === "on" ? "fault" : lost.state === "on" ? "lost"
-      : fault.state === "off" && lost.state === "off" ? "ok" : "unknown";
-    if (el.dataset.light === state) return; // keep the blink running
+    const state = !st || st.state === "unavailable" ? "offline" : !isFinite(pa) ? "none"
+      : this._threshold === undefined ? undefined : pa > -this._threshold ? "low" : "ok";
+    el.hidden = !this._config.light || !state; // no threshold: nothing to judge the reading by
+    if (el.hidden || el.dataset.light === state) return; // unchanged: keep the blink running
     el.dataset.light = state;
     this.shadowRoot.querySelector(".light-text").textContent = RADON_LIGHT[state];
   }

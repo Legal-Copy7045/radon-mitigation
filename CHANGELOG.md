@@ -6,7 +6,7 @@ All notable changes to this project. Newest first; format from [Keep a Changelog
 
 ### Added
 - A 3D-printable box that straps to the suction pipe: one plate, no screws, with a clip-in mount for the sensor
-  (`enclosure/`, docs/enclosure.md). Not test-printed yet.
+  (`enclosure/`, docs/enclosure.md).
 - The Home Assistant card shows a copy of the board's status light, in the same colors and blinks (`light: false`
   hides it).
 
@@ -15,6 +15,8 @@ All notable changes to this project. Newest first; format from [Keep a Changelog
   docs, and in Home Assistant. Its address (`radon-fan-monitor.local`), firmware file names and update path stay the
   same, and a device already in Home Assistant should keep its entity ids. One added from now on may get ids starting
   `radon_airflow_monitor`: the card and the notification package now work with either.
+- The board's status light follows the reading, like the device's own page: it blinks red as soon as suction is weaker
+  than the threshold, not after the alarm delay, and amber as soon as there is no reading. Phone alerts still wait.
 - The weekly CodeQL scan covers the project's JavaScript too.
 
 ### Fixed
@@ -28,6 +30,12 @@ All notable changes to this project. Newest first; format from [Keep a Changelog
 - A client that reads the history very slowly can no longer hold up the device's main loop and make it restart.
 - The docs now say to restart or unplug the device after removing it from Home Assistant, and that anyone on the home
   network can install the published update.
+
+## [0.1.8] - 2026-12-27
+
+### Changed
+- Firmware updates and the installer have their own address, `radon.suspicious-goose.com`. Nothing about the readings or
+  the alarm changes. The old address keeps working for devices that haven't updated yet.
 
 ## [0.1.7] - 2026-12-24
 

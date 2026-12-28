@@ -5,12 +5,12 @@
 A box, a snap-on lid and a saddle that straps to a vertical 3 in PVC pipe (3.5 in / 88.9 mm outside diameter). No
 screws. About 4.3 x 2.9 x 2.6 in (109 x 74 x 66 mm) with the saddle.
 
-The left side carries `radon.suspicious-goose.com`, which forwards to this repository.
+The left side carries `radon.suspicious-goose.com`, the project's web installer.
 
 ![Left side of the box with the address running up it in one line](images/enclosure-side.png)
 
-**Not test-printed yet.** The board, cable and breadboard sizes were estimated from photos (about 1 mm either way), and
-the snaps were only simulated. Expect to adjust the fit after the first print.
+**First test print made; the fit isn't confirmed yet.** The board, cable and breadboard sizes were estimated from photos (about 1 mm either way), and
+the snaps were only simulated. Expect small adjustments.
 
 | File | Use |
 |---|---|

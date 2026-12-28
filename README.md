@@ -4,7 +4,7 @@ An ESP32-S3 with a low-range differential pressure sensor that watches the sucti
 system, so Home Assistant knows the fan is really holding a sub-slab vacuum and raises an alert when it isn't.
 
 Parts, wiring and set-up: [docs/hardware.md](docs/hardware.md). Install the firmware from the browser with the
-[web installer](https://legal-copy7045.github.io/radon-mitigation/). The Home Assistant card and the device's own
+[web installer](https://radon.suspicious-goose.com/). The Home Assistant card and the device's own
 page: [docs/dashboard.md](docs/dashboard.md).
 
 ## Layout

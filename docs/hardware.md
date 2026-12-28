@@ -73,7 +73,7 @@ If the reading is positive with the fan running, the tubes are on the wrong port
 ## Install and set up
 
 **From the web installer (easiest):**
-1. Open the installer page (GitHub Pages for this repository: `https://legal-copy7045.github.io/radon-mitigation/`)
+1. Open the installer page (`https://radon.suspicious-goose.com/`)
    in Chrome or Edge on a computer, plug the board's **UART** USB-C port (labelled COM on some boards, not the one
    labelled USB) into the computer and click *Connect and install*. Enter your Wi-Fi details when asked. If it
    doesn't ask, you're on the other port: move the cable, click *Connect* again and choose *Configure Wi-Fi*. The released firmware has no setup hotspot: to change Wi-Fi later, plug it in over USB and
@@ -108,8 +108,10 @@ some copies of the board leave the two small pads marked **RGB** unjoined. Unplu
 of solder (not the pads marked **IN-OUT**, which are part of the power wiring). The Home Assistant card shows the same
 light: [dashboard.md](dashboard.md).
 
+It follows the same 30-second average as the device's page, so a change shows within about half a minute.
+
 | LED | Meaning |
 |---|---|
-| Dim green | Vacuum is fine |
-| Slow red blink | Vacuum lost |
-| Fast amber blink | Sensor fault (no readings): check the four wires, then restart the device |
+| Dim green | Suction is fine |
+| Slow red blink | Suction is weaker than the alarm threshold right now. *Vacuum lost* turns on in Home Assistant if it stays that way for the alarm delay |
+| Fast amber blink | No reading from the sensor: check the four wires, then restart the device |

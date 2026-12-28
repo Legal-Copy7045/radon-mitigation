@@ -41,3 +41,4 @@ UNIT-0040: "pytest:tests.test_firmware_config::test_renamed_device_keeps_its_add
 UNIT-0041: "pytest:tests.test_firmware_config::test_printed_box_files_are_readable"
 UNIT-0042: "pytest:tests.test_alarm_host::test_vacuum_alarm_holds_through_single_good_readings"
 UNIT-0043: "pytest:tests.test_alarm_host::test_device_does_not_restart_when_home_assistant_is_away"
+UNIT-0044: "pytest:tests.test_alarm_host::test_status_light_follows_the_reading_like_the_device_page"

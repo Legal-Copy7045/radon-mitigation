@@ -30,10 +30,9 @@ The defaults are the entity ids of a device added to Home Assistant before versi
 added since is named *Radon airflow monitor*, so its ids may start with `radon_airflow_monitor`: the card uses
 those when the defaults don't exist, and the notification package listens for both.
 
-**The light** copies the one on the board: steady green when suction is fine, slow red blink for vacuum lost, fast amber
-blink for a sensor fault. It is grey while the monitor is offline or starting. It uses the device's *Vacuum lost* and
-*Pressure sensor fault* sensors, found from `entity` (`sensor.<device>_suction`); if yours have other names, set
-`alarm_entity` and `fault_entity`. Without both, the light isn't shown.
+**The light** copies the one on the board: steady green when suction is fine, slow red blink when it is low, fast amber
+blink when the sensor gives no reading, and grey when the monitor is offline. It compares the reading with the alarm
+threshold right away, like the device's own page; the *Vacuum lost* alarm waits for the alarm delay.
 
 The left column is the pipe side: suction pulls it up, and the scale reads the whole value in inches of water, like
 an Easy-Read manometer. The red dashed line is the alarm threshold.

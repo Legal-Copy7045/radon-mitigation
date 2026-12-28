@@ -22,7 +22,7 @@ const history = { interval_s: 300, age_s: 40, now: -148.6, threshold: 75, pa };
 const firmware = { current: "0.1.0", latest: "0.2.0", state: "available", summary: "Radon airflow monitor 0.2.0", release_url: "", progress: -1 };
 const lib = read("web/manometer.js");
 const devicePage = read("web/device-page.html").replace("/*__MANOMETER_JS__*/", lib);
-const cardPage = (lost, fault, id = "radon_fan_monitor") => `<!DOCTYPE html><html><head><meta name="viewport" content="width=device-width, initial-scale=1"></head>
+const cardPage = (suction, threshold = "75", id = "radon_fan_monitor") => `<!DOCTYPE html><html><head><meta name="viewport" content="width=device-width, initial-scale=1"></head>
 <body style="margin:0;padding:8px;font-family:sans-serif"><div id="host"></div>
 <script>${read("homeassistant/www/radon-manometer-card.js")}</script>
 <script>
@@ -31,10 +31,8 @@ const cardPage = (lost, fault, id = "radon_fan_monitor") => `<!DOCTYPE html><htm
   const now = Date.now();
   card.hass = {
     states: {
-      "sensor.${id}_suction": { state: "-148.6", last_updated: new Date().toISOString(), attributes: { unit_of_measurement: "Pa" } },
-      "number.${id}_vacuum_alarm_threshold": { state: "75", attributes: {} },
-      ...(${JSON.stringify(lost)} && { "binary_sensor.${id}_vacuum_lost": { state: "${lost}", attributes: {} } }),
-      ...(${JSON.stringify(fault)} && { "binary_sensor.${id}_pressure_sensor_fault": { state: "${fault}", attributes: {} } }),
+      "sensor.${id}_suction": { state: "${suction}", last_updated: new Date().toISOString(), attributes: { unit_of_measurement: "Pa" } },
+      "number.${id}_vacuum_alarm_threshold": { state: "${threshold}", attributes: {} },
     },
     callWS: async (msg) => ({ [msg.entity_ids[0]]: Array.from({ length: 288 }, (_, i) =>
       ({ s: String(-150 + 8 * Math.sin(i / 20)), lu: (now - (288 - i) * 300000) / 1000 })) }),
@@ -48,11 +46,11 @@ const views = [
   { name: "device page low suction", html: devicePage, twin: "svg", band: "low", history: { ...history, now: -20.4 } },
   { name: "device page fan stopped near zero", html: devicePage, twin: "svg", band: "low", history: { ...history, now: 1.2 } },
   { name: "device page connection lost", html: devicePage, twin: "svg", band: "unknown", dropAfter: 1 },
-  { name: "HA card", html: cardPage("off", "off"), twin: "radon-manometer-card", light: "ok" },
-  { name: "HA card vacuum lost", html: cardPage("on", "off", "basement_radon_fan_monitor"), twin: "radon-manometer-card", light: "lost" },
-  { name: "HA card sensor fault", html: cardPage("unknown", "on"), twin: "radon-manometer-card", light: "fault" },
-  { name: "HA card monitor offline", html: cardPage("unavailable", "unavailable"), twin: "radon-manometer-card", light: "unknown" },
-  { name: "HA card without the alarm sensors", html: cardPage(null, null), twin: "radon-manometer-card", light: "hidden" },
+  { name: "HA card", html: cardPage("-148.6"), twin: "radon-manometer-card", light: "ok" },
+  { name: "HA card low suction", html: cardPage("-0.4", "75", "basement_radon_fan_monitor"), twin: "radon-manometer-card", light: "low" },
+  { name: "HA card no reading", html: cardPage("unknown"), twin: "radon-manometer-card", light: "none" },
+  { name: "HA card monitor offline", html: cardPage("unavailable", "unavailable"), twin: "radon-manometer-card", light: "offline" },
+  { name: "HA card without a threshold", html: cardPage("-148.6", "unknown"), twin: "radon-manometer-card", light: "hidden" },
   { name: "installer", html: installer, twin: null },
 ];
 const sizes = { desktop: { width: 1280, height: 900 }, phone: { width: 390, height: 844 } };
