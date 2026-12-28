@@ -225,3 +225,18 @@ def test_live_view_serves_the_one_second_reading_read_only():
     # the page polls every second only while Live is on, and never remembers it
     assert 'liveTimer = setInterval(liveLoad, 1000);' in page
     assert 'radon-live' not in page
+
+
+def test_renamed_device_keeps_its_address_and_update_path():
+    s = load("_core.yaml")["substitutions"]
+    assert s["friendly_name"] == "Radon airflow monitor"
+    assert s["name"] == "radon-fan-monitor"  # its .local address: a change would lose devices in use
+    assert load("_core.yaml")["esphome"]["project"]["name"] == "legal-copy7045.radon-fan-monitor"
+
+
+def test_printed_box_files_are_readable():
+    import zipfile
+    with zipfile.ZipFile(ROOT / "enclosure" / "radon-airflow-monitor.3mf") as z:
+        assert z.testzip() is None
+        assert "3D/3dmodel.model" in z.namelist()
+    assert (ROOT / "enclosure" / "radon-airflow-monitor.step").read_text().startswith("ISO-10303-21;")

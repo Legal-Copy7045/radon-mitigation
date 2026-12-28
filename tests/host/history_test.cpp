@@ -4,6 +4,7 @@
 #include "../../components/radon_history/radon_history.h"
 #undef protected
 #include <cassert>
+#include <future>
 #include <cstdio>
 
 using namespace esphome;
@@ -74,6 +75,22 @@ int main() {
     time::g_epoch = T + 12 * 300 + 1;
     r.h.loop();
     assert(r.h.saved_.empty() && r.h.size_ == 0);
+  }
+  {  // the history is sent with its lock free, so a slow client can't hold up loop()
+    Rig r({-1500}, T);
+    bool sent = false, was_free = false;
+    g_on_send = [&] {
+      sent = true;
+      was_free = std::async(std::launch::async, [&] {
+        const bool got = r.h.buf_mutex_.try_lock();
+        if (got) r.h.buf_mutex_.unlock();
+        return got;
+      }).get();
+    };
+    AsyncWebServerRequest req;
+    r.h.handleRequest(&req);
+    g_on_send = nullptr;
+    assert(sent && was_free);
   }
   std::puts("history host test: ok");
   return 0;

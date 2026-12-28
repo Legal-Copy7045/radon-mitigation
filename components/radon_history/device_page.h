@@ -6,7 +6,7 @@ static const char DEVICE_PAGE[] = R"RADON(<!DOCTYPE html>
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Radon fan monitor</title>
+<title>Radon airflow monitor</title>
 <style>
   * { box-sizing: border-box; }
   [hidden] { display: none !important; }
@@ -71,7 +71,7 @@ static const char DEVICE_PAGE[] = R"RADON(<!DOCTYPE html>
 <header class="band" id="band" data-state="unknown">
   <div class="wrap">
     <div class="lead">
-      <span class="meta">Radon fan monitor · <span id="status">connecting</span></span>
+      <span class="meta">Radon airflow monitor · <span id="status">connecting</span></span>
       <h1 id="headline">Connecting to the monitor</h1>
       <p id="detail">The page fills in once the device answers.</p>
     </div>
@@ -365,7 +365,7 @@ if (typeof module !== "undefined" && module.exports) module.exports = RadonManom
     var b = document.getElementById("band"), state, head, detail;
     if (now === null || !isFinite(now)) {
       state = "unknown"; head = "No reading from the sensor";
-      detail = "The sensor isn't answering. Check its four wires; Home Assistant shows Pressure sensor fault if it stays this way.";
+      detail = "The sensor isn't answering. Check its four wires, then unplug the device for a moment to restart it; Home Assistant shows Pressure sensor fault if it stays this way.";
     } else if (now > M.POSITIVE_PA) {
       state = "odd"; head = "The reading is positive";
       detail = "A working system reads as suction (negative). The tubes may be on the wrong sensor ports.";
@@ -530,7 +530,15 @@ if (typeof module !== "undefined" && module.exports) module.exports = RadonManom
       if (fw && fw.state === "installing") document.getElementById("fw-text").textContent = "Restarting into the new firmware...";
     });
   }
-  function fwPost(path) { return fetch(path, { method: "POST", headers: { "X-Radon-Action": "1" } }).then(function () { setTimeout(fwLoad, 1500); }); }
+  function fwPost(path) { return fetch(path, { method: "POST", headers: { "X-Radon-Action": "1" } }).then(function (r) {
+    if (r.ok) { setTimeout(fwLoad, 1500); return; }
+    return r.text().then(function (m) { fwRefused(m); });
+  }).catch(function () { fwRefused("can't reach the device"); }); }
+  function fwRefused(why) {
+    if (fw && fw.state === "installing") fw.state = "available";
+    if (fw) fwRender();
+    document.getElementById("fw-text").textContent = "That didn't work: " + why + ". Open this page at the device's own address (its IP address, or its name ending in .local) and try again.";
+  }
   document.getElementById("fw-check").addEventListener("click", function () {
     document.getElementById("fw-text").textContent = "Checking...";
     fwPost("/firmware/check");

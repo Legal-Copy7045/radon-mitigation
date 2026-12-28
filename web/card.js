@@ -5,6 +5,15 @@
 //   hours: 24                                                        (default)
 //   unit: pa | inwc | mmwc | mbar | psi                               (default pa: the reading and graph units)
 //   zoom: false                                                       (true: fit the graph to the readings)
+//   light: true                                                       (a copy of the board's status light)
+// What the board's status light shows (firmware/_core.yaml), and grey when Home Assistant can't tell.
+const RADON_LIGHT = {
+  ok: "Suction is fine",
+  low: "Suction is low: check the fan",
+  none: "No reading: check the sensor's wires",
+  offline: "The monitor is offline",
+};
+
 class RadonManometerCard extends HTMLElement {
   setConfig(config) {
     this._config = Object.assign({
@@ -13,6 +22,7 @@ class RadonManometerCard extends HTMLElement {
       hours: 24,
       unit: "pa",
       zoom: false,
+      light: true,
       title: "Radon system suction",
     }, config || {});
     if (!(this._config.hours > 0)) throw new Error("hours must be a positive number");
@@ -22,14 +32,32 @@ class RadonManometerCard extends HTMLElement {
       this.attachShadow({ mode: "open" }).innerHTML =
         '<ha-card><style>.wrap{display:grid;grid-template-columns:1fr;gap:8px;padding:0 16px 16px}' +
         '.twin{width:100%;max-width:200px;margin:0 auto}' +
-        'svg{width:100%;height:auto;color:var(--primary-text-color)}</style>' +
-        '<h1 class="card-header"></h1><div class="wrap"><div class="twin"></div><div class="chart"></div></div></ha-card>';
+        'svg{width:100%;height:auto;color:var(--primary-text-color)}' +
+        // the board's colors and timing: steady green, slow red blink, fast amber blink
+        '.light{display:flex;align-items:center;justify-content:center;gap:10px;font-size:15px;color:var(--primary-text-color)}' +
+        '.light[hidden]{display:none}' +
+        '.led{flex:none;width:16px;height:16px;border-radius:50%;background:#9ca3af;border:1px solid rgba(0,0,0,.35)}' +
+        '[data-light=ok] .led{background:#22c55e;box-shadow:0 0 8px #22c55e}' +
+        '[data-light=low] .led{background:#ef4444;box-shadow:0 0 8px #ef4444;animation:led 2s step-end infinite}' +
+        '[data-light=none] .led{background:#f59e0b;box-shadow:0 0 8px #f59e0b;animation:led .5s step-end infinite}' +
+        '@keyframes led{0%{opacity:1}50%{opacity:.15}}' +
+        '@media (prefers-reduced-motion:reduce){.led{animation:none!important}}</style>' +
+        '<h1 class="card-header"></h1><div class="wrap"><div class="light" hidden><span class="led" aria-hidden="true"></span><span class="light-text"></span></div><div class="twin"></div><div class="chart"></div></div></ha-card>';
     }
     this.shadowRoot.querySelector(".card-header").textContent = this._config.title;
   }
 
+  // A device added since version 0.2.0 has ids starting radon_airflow_monitor: use those if the defaults don't exist.
+  _useIdsThatExist(states) {
+    for (const k of ["entity", "threshold_entity"]) {
+      const other = this._config[k].replace(".radon_fan_monitor_", ".radon_airflow_monitor_");
+      if (!states[this._config[k]] && states[other]) this._config[k] = other;
+    }
+  }
+
   set hass(hass) {
     this._hass = hass;
+    this._useIdsThatExist(hass.states);
     const st = hass.states[this._config.entity];
     const th = hass.states[this._config.threshold_entity];
     // Home Assistant may show the sensor in another unit (psi in a US-units setup): convert back to pascals.
@@ -37,14 +65,26 @@ class RadonManometerCard extends HTMLElement {
     const pa = st ? RadonManometer.haToPa(parseFloat(st.state), this._uom) : NaN;
     const threshold = th ? RadonManometer.haToPa(parseFloat(th.state), th.attributes.unit_of_measurement) : undefined;
     this._threshold = isFinite(threshold) ? threshold : undefined;
+    this._drawLight(st, pa);
     const key = st ? st.last_updated : "";
     if (key !== this._lastKey) {
       this._lastKey = key;
       this.shadowRoot.querySelector(".twin").innerHTML = RadonManometer.manometerSvg(pa, { threshold: this._threshold, unit: this._config.unit });
-      if (isFinite(pa) && st) this._points.push({ t: Date.parse(st.last_updated), pa: pa });
+      if (st) this._points.push({ t: Date.parse(st.last_updated), pa: isFinite(pa) ? pa : null }); // null: a gap
       this._drawChart();
     }
     if (Date.now() - this._fetched > 5 * 60 * 1000) this._fetchHistory();
+  }
+
+  // The board's rule: the reading against the threshold now, without the alarm delay.
+  _drawLight(st, pa) {
+    const el = this.shadowRoot.querySelector(".light");
+    const state = !st || st.state === "unavailable" ? "offline" : !isFinite(pa) ? "none"
+      : this._threshold === undefined ? undefined : pa > -this._threshold ? "low" : "ok";
+    el.hidden = !this._config.light || !state; // no threshold: nothing to judge the reading by
+    if (el.hidden || el.dataset.light === state) return; // unchanged: keep the blink running
+    el.dataset.light = state;
+    this.shadowRoot.querySelector(".light-text").textContent = RADON_LIGHT[state];
   }
 
   async _fetchHistory() {
@@ -83,5 +123,5 @@ class RadonManometerCard extends HTMLElement {
 if (!customElements.get("radon-manometer-card")) customElements.define("radon-manometer-card", RadonManometerCard);
 window.customCards = window.customCards || [];
 if (!window.customCards.some((c) => c.type === "radon-manometer-card")) {
-  window.customCards.push({ type: "radon-manometer-card", name: "Radon manometer", description: "Manometer twin and history of the radon fan monitor's suction." });
+  window.customCards.push({ type: "radon-manometer-card", name: "Radon manometer", description: "Manometer twin and history of the radon airflow monitor's suction." });
 }

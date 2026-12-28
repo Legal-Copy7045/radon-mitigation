@@ -17,3 +17,9 @@
 - key: HA card renders
   area: dashboard
   steps: [Install the card from HACS, Add it to a dashboard, The manometer matches the Suction entity, The history and the alarm line show]
+- key: update to the renamed firmware keeps Home Assistant working
+  area: update
+  steps: [Install 0.2.0 on a device already in Home Assistant, Home Assistant shows Radon airflow monitor, The entity ids still start with radon_fan_monitor, The card and the vacuum-lost alert still work]
+- key: printed box fits
+  area: enclosure
+  steps: [Print enclosure/radon-airflow-monitor.3mf in PLA, The sensor clicks in and comes out without a clip cracking, The lid snaps shut and opens with a coin, The USB cable fits its slot and reaches the COM port, No wire is pinched, The box slides fully onto the strapped saddle, The address on the side is readable]

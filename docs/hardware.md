@@ -17,7 +17,7 @@ leaks, it rises towards 0 Pa and the device raises **Vacuum lost**.
 | Silicone tubing, 1/8" (3-3.5 mm) ID | Pipe tap to the sensor's High port; it stretches over the 5.2 mm barb and seals. Use a step-down connector if your manometer tube is larger. |
 | Barbed tap, 1/8" NPT or a 3/16" push-in fitting | Into a hole drilled in the suction pipe below the fan, sealed with silicone. Many systems already have a manometer tap: tee into that. |
 | 5 V USB power supply and cable | |
-| Small enclosure | Mount it indoors, away from the fan's exhaust. |
+| Small enclosure | Print the [snap-together box](enclosure.md) or use your own. Mount it indoors, away from the fan's exhaust. |
 
 ## Wiring
 
@@ -81,7 +81,8 @@ If the reading is positive with the fan running, the tubes are on the wrong port
 2. Home Assistant discovers the device: add it in the **ESPHome** integration straight away. Home Assistant gives it
    its own API encryption key. A device without a key accepts one only for 30 minutes after it starts, so if you
    miss that window, restart it (unplug it for a moment) and add it then. Once it has a key, only a client that
-   holds that key (your Home Assistant) can change it. No ESPHome Device Builder is needed.
+   holds that key (your Home Assistant) can change it. If you remove the device from Home Assistant, restart or unplug
+   it straight away: until its next start, any client on your network could set a key. No ESPHome Device Builder is needed.
 3. Updates: when a new release is out, install it from the device's page (`http://radon-fan-monitor.local/` ->
    Firmware -> Install) or from Home Assistant (the device's **Firmware** update). The device downloads it from the
    project's GitHub Pages site and restarts into it; your Wi-Fi, encryption key, settings and history are kept.
@@ -102,8 +103,15 @@ from the releases.
 
 ## The LED
 
+It is the white square on the front of the board. The small red light beside it is only power. **If it never lights:**
+some copies of the board leave the two small pads marked **RGB** unjoined. Unplug the board and bridge them with a dab
+of solder (not the pads marked **IN-OUT**, which are part of the power wiring). The Home Assistant card shows the same
+light: [dashboard.md](dashboard.md).
+
+It follows the same 30-second average as the device's page, so a change shows within about half a minute.
+
 | LED | Meaning |
 |---|---|
-| Dim green | Vacuum is fine |
-| Slow red blink | Vacuum lost |
-| Fast amber blink | Sensor fault (no readings) |
+| Dim green | Suction is fine |
+| Slow red blink | Suction is weaker than the alarm threshold right now. *Vacuum lost* turns on in Home Assistant if it stays that way for the alarm delay |
+| Fast amber blink | No reading from the sensor: check the four wires, then restart the device |

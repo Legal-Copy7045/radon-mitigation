@@ -5,7 +5,7 @@
   match: ['^unit:pytest:.*test_pressure_is_reported_in_pascals']
   manual: [reads vacuum against a manometer]
 - feature: Vacuum-lost alarm
-  match: ['^unit:pytest:.*test_vacuum_alarm_treats_weak_suction_as_a_problem']
+  match: ['^unit:pytest:.*test_vacuum_alarm_(treats_weak_suction_as_a_problem|holds_through_single_good_readings)', '^unit:pytest:.*test_(device_does_not_restart_when_home_assistant_is_away|status_light_follows_the_reading_like_the_device_page)']
   manual: [low-vacuum alarm fires]
 - feature: Sensor-fault detection
   match: ['^device:esphome-compile$']
@@ -23,3 +23,9 @@
 - feature: Home Assistant manometer card
   match: ['^unit:node:', '^unit:pytest:.*test_generated_web_files_are_current', '^page:views:.*HA card']
   manual: [HA card renders]
+- feature: Displayed name (address and update path unchanged)
+  match: ['^unit:pytest:.*test_renamed_device_keeps_its_address_and_update_path']
+  manual: [update to the renamed firmware keeps Home Assistant working]
+- feature: 3D-printable box
+  match: ['^unit:pytest:.*test_printed_box_files_are_readable']
+  manual: [printed box fits]
