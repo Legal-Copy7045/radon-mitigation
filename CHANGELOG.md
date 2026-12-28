@@ -2,6 +2,15 @@
 
 All notable changes to this project. Newest first; format from [Keep a Changelog](https://keepachangelog.com).
 
+## [0.2.2] - 2026-12-28
+
+### Added
+- The device page's Firmware box has the suspicious goose peeking over its edge. He steps out if an install has failed.
+- The device page has the goose as its browser tab icon, the same one as the installer.
+
+### Changed
+- Links to the project use its GitHub account's new name, `suspicious-goose`.
+
 ## [0.2.1] - 2026-12-28
 
 ### Changed

@@ -46,6 +46,7 @@ const views = [
   { name: "device page low suction", html: devicePage, twin: "svg", band: "low", history: { ...history, now: -20.4 } },
   { name: "device page fan stopped near zero", html: devicePage, twin: "svg", band: "low", history: { ...history, now: 1.2 } },
   { name: "device page connection lost", html: devicePage, twin: "svg", band: "unknown", dropAfter: 1 },
+  { name: "device page failed install", html: devicePage, twin: "svg", band: "ok", firmware: { ...firmware, state: "failed" } },
   { name: "HA card", html: cardPage("-148.6"), twin: "radon-manometer-card", light: "ok" },
   { name: "HA card low suction", html: cardPage("-0.4", "75", "basement_radon_fan_monitor"), twin: "radon-manometer-card", light: "low" },
   { name: "HA card no reading", html: cardPage("unknown"), twin: "radon-manometer-card", light: "none" },
@@ -70,14 +71,14 @@ for (const v of views) {
       if (u === "http://device.test/") return r.fulfill({ contentType: "text/html", body: v.html });
       if (u.endsWith("/history.json")) return r.fulfill({ contentType: "application/json", body: JSON.stringify(v.history || history) });
       if (u.endsWith("/live.json")) return r.fulfill({ contentType: "application/json", body: JSON.stringify({ pa: -149.7 }) });
-      if (u.endsWith("/firmware.json")) return r.fulfill({ contentType: "application/json", body: JSON.stringify(firmware) });
+      if (u.endsWith("/firmware.json")) return r.fulfill({ contentType: "application/json", body: JSON.stringify(v.firmware || firmware) });
       if (u.includes("/esp-web-tools/")) return r.fulfill({ contentType: "text/javascript", body: "" }); // served from the site
       return r.abort();
     });
     await page.goto("http://device.test/");
     await page.waitForTimeout(700);
     if (v.dropAfter !== undefined) await page.waitForTimeout(21000);  // two missed 10-second updates
-    const m = await page.evaluate(() => {
+    const m = await page.evaluate(async () => {
       const all = (root) => [...root.querySelectorAll("*")].flatMap((e) => [e, ...(e.shadowRoot ? all(e.shadowRoot) : [])]);
       const els = all(document);
       const W = document.documentElement.clientWidth;
@@ -90,7 +91,13 @@ for (const v of views) {
       return { scroll: document.documentElement.scrollWidth > W + 1, wide, small,
                svg: els.filter((e) => e.tagName.toLowerCase() === "svg").length,
                card: !!document.querySelector("radon-manometer-card"),
+               goose: ((g) => !!g && getComputedStyle(g).display !== "none")(document.querySelector("#fw .goose")),
+               gooseHits: ((g) => !!g && [...document.querySelectorAll("#fw h2, #fw p, #fw button")].some((e) => {
+                 const range = document.createRange(); range.selectNodeContents(e);
+                 return [...range.getClientRects()].some((r) => r.right > g.left && r.left < g.right && r.bottom > g.top && r.top < g.bottom); })
+               )(document.querySelector("#fw .goose")?.getClientRects()[0]),
                light: els.filter((e) => e.classList.contains("light")).map((e) => (e.hidden ? "hidden" : e.dataset.light))[0],
+               icon: await (async (l) => { if (!l) return 0; const i = new Image(); i.src = l.href; await i.decode().catch(() => {}); return i.naturalWidth; })(document.querySelector("link[rel=icon]")),
                band: document.getElementById("band") ? document.getElementById("band").getAttribute("data-state") : null };
     });
     const add = (check, ok, detail) => cases.push({ name: `${v.name} ${size}: ${check}`, ok, detail });
@@ -99,6 +106,9 @@ for (const v of views) {
     if (size === "phone") add("tap targets 44x44", m.small.length === 0, m.small.join(", "));
     if (v.twin) add("twin and chart drawn", m.svg >= 2, `svg elements: ${m.svg}`);
     if (v.band) add("status banner matches the reading", m.band === v.band, `banner: ${m.band}, expected ${v.band}`);
+    if (v.band) add("tab icon loads", m.icon === 64, `icon width: ${m.icon}`);
+    if (v.band) add("goose in the firmware box, clear of its words, unless an install failed", m.goose === !v.firmware && !m.gooseHits,
+                    `goose shown: ${m.goose}, over the words: ${m.gooseHits}`);
     if (v.light) add("status light matches the board's", m.light === v.light, `light: ${m.light}, expected ${v.light}`);
     if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/${v.name} ${size}.png` });
     await page.close();
