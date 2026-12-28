@@ -129,6 +129,11 @@ def test_released_firmware_has_no_hotspot_and_a_bounded_key_window():
     assert not (c.get("wifi") or {}).get("ap")  # no open setup hotspot: Wi-Fi is set over USB (Improv)
     assert "web_server" not in [o["platform"] for o in c["ota"]]
     assert c["provisioning"]["timeout"] == "30min"  # the first client can set the API key only this long after start
+    # A device that has its key but no Wi-Fi by then restarts (ESPHome would refuse Home Assistant until a restart);
+    # without a key it must not, or the window would never close.
+    then = c["provisioning"]["on_timeout"][0]["if"]
+    assert "get_noise_ctx().has_psk()" in then["condition"]["lambda"] and "else" not in then
+    assert any("safe_reboot" in str(a.get("lambda")) for a in then["then"])
 
 
 def test_released_firmware_sets_up_wifi_on_the_uart_port():

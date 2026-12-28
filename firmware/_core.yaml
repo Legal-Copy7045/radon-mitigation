@@ -21,7 +21,7 @@ esphome:
   min_version: 2026.12.0
   project:
     name: legal-copy7045.radon-fan-monitor
-    version: "0.2.2"
+    version: "0.2.3"
 
 esp32:
   board: esp32-s3-devkitc-1
@@ -58,7 +58,8 @@ i2c:
   frequency: 100kHz
 
 # Never restart because Home Assistant is away (ESPHome's default is after 15 minutes): the alarm, its LED and the
-# device page work without it, and a restart would start the alarm delay again.
+# device page work without it, and a restart would start the alarm delay again. A lost Wi-Fi connection still restarts it
+# (ESPHome's default, after 15 minutes): that frees a stuck radio, and no alert could leave the device without Wi-Fi.
 api:
   reboot_timeout: 0s
 

@@ -80,7 +80,8 @@ If the reading is positive with the fan running, the tubes are on the wrong port
    run the installer again.
 2. Home Assistant discovers the device: add it in the **ESPHome** integration straight away. Home Assistant gives it
    its own API encryption key. A device without a key accepts one only for 30 minutes after it starts, so if you
-   miss that window, restart it (unplug it for a moment) and add it then. Once it has a key, only a client that
+   miss that window, restart it (unplug it for a moment) and add it then. (A device that has its key but finds no Wi-Fi
+   for those 30 minutes restarts by itself and tries again.) Once it has a key, only a client that
    holds that key (your Home Assistant) can change it. If you remove the device from Home Assistant, restart or unplug
    it straight away: until its next start, any client on your network could set a key. No ESPHome Device Builder is needed.
 3. Updates: when a new release is out, install it from the device's page (`http://radon-fan-monitor.local/` ->

@@ -42,7 +42,7 @@ const cardPage = (suction, threshold = "75", id = "radon_fan_monitor") => `<!DOC
 const installer = read("web/installer/index.html").replace(/__VERSION__/g, "0.1.0");
 
 const views = [
-  { name: "device page", html: devicePage, twin: "svg", band: "ok" },
+  { name: "device page", html: devicePage, twin: "svg", band: "ok", refuse: true },
   { name: "device page low suction", html: devicePage, twin: "svg", band: "low", history: { ...history, now: -20.4 } },
   { name: "device page fan stopped near zero", html: devicePage, twin: "svg", band: "low", history: { ...history, now: 1.2 } },
   { name: "device page connection lost", html: devicePage, twin: "svg", band: "unknown", dropAfter: 1 },
@@ -72,6 +72,7 @@ for (const v of views) {
       if (u.endsWith("/history.json")) return r.fulfill({ contentType: "application/json", body: JSON.stringify(v.history || history) });
       if (u.endsWith("/live.json")) return r.fulfill({ contentType: "application/json", body: JSON.stringify({ pa: -149.7 }) });
       if (u.endsWith("/firmware.json")) return r.fulfill({ contentType: "application/json", body: JSON.stringify(v.firmware || firmware) });
+      if (u.endsWith("/firmware/check")) return r.fulfill({ status: 403, contentType: "text/plain", body: "Use the device's own address" });
       if (u.includes("/esp-web-tools/")) return r.fulfill({ contentType: "text/javascript", body: "" }); // served from the site
       return r.abort();
     });
@@ -109,6 +110,12 @@ for (const v of views) {
     if (v.band) add("tab icon loads", m.icon === 64, `icon width: ${m.icon}`);
     if (v.band) add("goose in the firmware box, clear of its words, unless an install failed", m.goose === !v.firmware && !m.gooseHits,
                     `goose shown: ${m.goose}, over the words: ${m.gooseHits}`);
+    if (v.refuse) {
+      await page.click("#fw-check");
+      await page.waitForTimeout(6500);  // past the page's next 5-second update
+      const text = await page.textContent("#fw-text");
+      add("the reason a check was refused stays on the page", /didn't work: Use the device's own address/.test(text), text);
+    }
     if (v.light) add("status light matches the board's", m.light === v.light, `light: ${m.light}, expected ${v.light}`);
     if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/${v.name} ${size}.png` });
     await page.close();

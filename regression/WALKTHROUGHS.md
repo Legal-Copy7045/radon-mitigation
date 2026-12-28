@@ -4,6 +4,7 @@ This project has no user interface of its own (profile.yaml `ui: false`), so no 
 
 | Date (UTC) | Commit | Version | Roles | Pages | UX checks failing | Findings | Report |
 |---|---|---|---|---|---|---|---|
+| 2026-12-28 15:10 | `ac36348` | 0.2.3 | 0 | 0 | 0 | 0 | (not published) · [regression](https://claude.ai/artifact/QjzoSuTaergbRUCR98PReB) |
 | 2026-12-27 16:47 | `fb8a71b` | 0.2.0 | 0 | 0 | 0 | 0 | (not published) · [regression](https://claude.ai/artifact/QjzoSuTaergbRUCR98PReB) |
 | 2026-12-23 22:58 | `2bbab8c` | 0.1.4 | 0 | 0 | 0 | 0 | (not published) · [regression](https://claude.ai/artifact/QjzoSuTaergbRUCR98PReB) |
 | 2026-12-23 22:14 | `f8b7208` | 0.1.3 | 0 | 0 | 0 | 0 | (not published) · [regression](https://claude.ai/artifact/QjzoSuTaergbRUCR98PReB) |
