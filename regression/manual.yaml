@@ -7,7 +7,7 @@
   steps: [Switch the radon fan off, Wait for the alarm delay, Home Assistant shows the vacuum-lost alert, Switch the fan back on and the alert clears]
 - key: sensor fault is reported
   area: sensor
-  steps: [Unplug the sensor cable, After 30 s Home Assistant shows Pressure sensor fault and the LED blinks amber fast, Plug it back in and the fault clears]
+  steps: [Unplug the sensor cable, After 30 s Home Assistant shows Pressure sensor fault and the LED blinks amber slowly, Plug it back in and the fault clears]
 - key: install from the web installer on a fresh board
   area: installer
   steps: [Open the installer page in Chrome, Plug in the board's UART (COM) port, Connect and install on a blank ESP32-S3, The installer asks for Wi-Fi straight after flashing; enter it, Add it in Home Assistant's ESPHome integration, Home Assistant shows the entities and the Firmware update]
