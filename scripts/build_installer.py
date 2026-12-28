@@ -71,7 +71,7 @@ def main(factory: str, ota: str, out: str, esp_web_tools: bytes | None = None) -
                 "path": ota_image,
                 "md5": ota_md5,
                 "summary": f"Radon airflow monitor {version}",
-                "release_url": f"https://github.com/Legal-Copy7045/radon-mitigation/releases/tag/v{version}",
+                "release_url": f"https://github.com/suspicious-goose/radon-mitigation/releases/tag/v{version}",
             },
         }],
     }

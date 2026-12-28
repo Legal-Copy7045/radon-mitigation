@@ -5,12 +5,12 @@
 A manometer twin of your radon system's suction, with its history from Home Assistant's recorder.
 
 **Install with HACS** (Home Assistant's community store):
-1. HACS -> the three-dot menu -> *Custom repositories*: add `https://github.com/Legal-Copy7045/radon-mitigation`,
+1. HACS -> the three-dot menu -> *Custom repositories*: add `https://github.com/suspicious-goose/radon-mitigation`,
    type **Dashboard**.
 2. Find *Radon manometer card* in HACS and download it. HACS adds the dashboard resource for you.
 
 **Or by hand:** download `radon-manometer-card.js` from the latest
-[release](https://github.com/Legal-Copy7045/radon-mitigation/releases), put it in `/config/www/`, then add it under
+[release](https://github.com/suspicious-goose/radon-mitigation/releases), put it in `/config/www/`, then add it under
 Settings -> Dashboards -> three-dot menu -> *Resources* as `/local/radon-manometer-card.js` (JavaScript module).
 
 **Add the card** (Edit dashboard -> Add card -> *Radon manometer*, or as YAML):
