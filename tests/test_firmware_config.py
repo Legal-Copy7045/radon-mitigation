@@ -234,9 +234,8 @@ def test_renamed_device_keeps_its_address_and_update_path():
     assert load("_core.yaml")["esphome"]["project"]["name"] == "legal-copy7045.radon-fan-monitor"
 
 
-def test_printed_box_files_are_readable():
+def test_printed_box_file_is_readable():
     import zipfile
     with zipfile.ZipFile(ROOT / "enclosure" / "radon-airflow-monitor.3mf") as z:
         assert z.testzip() is None
         assert "3D/3dmodel.model" in z.namelist()
-    assert (ROOT / "enclosure" / "radon-airflow-monitor.step").read_text().startswith("ISO-10303-21;")

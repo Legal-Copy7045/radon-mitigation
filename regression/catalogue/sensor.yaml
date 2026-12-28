@@ -27,5 +27,5 @@
   match: ['^unit:pytest:.*test_renamed_device_keeps_its_address_and_update_path']
   manual: [update to the renamed firmware keeps Home Assistant working]
 - feature: 3D-printable box
-  match: ['^unit:pytest:.*test_printed_box_files_are_readable']
+  match: ['^unit:pytest:.*test_printed_box_file_is_readable']
   manual: [printed box fits]
