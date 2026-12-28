@@ -255,13 +255,13 @@ class RadonManometerCard extends HTMLElement {
         '<ha-card><style>.wrap{display:grid;grid-template-columns:1fr;gap:8px;padding:0 16px 16px}' +
         '.twin{width:100%;max-width:200px;margin:0 auto}' +
         'svg{width:100%;height:auto;color:var(--primary-text-color)}' +
-        // the board's colors and timing: steady green, slow red blink, fast amber blink
+        // the board's colors and timing: steady green, fast red blink, slow amber blink
         '.light{display:flex;align-items:center;justify-content:center;gap:10px;font-size:15px;color:var(--primary-text-color)}' +
         '.light[hidden]{display:none}' +
         '.led{flex:none;width:16px;height:16px;border-radius:50%;background:#9ca3af;border:1px solid rgba(0,0,0,.35)}' +
         '[data-light=ok] .led{background:#22c55e;box-shadow:0 0 8px #22c55e}' +
-        '[data-light=low] .led{background:#ef4444;box-shadow:0 0 8px #ef4444;animation:led 2s step-end infinite}' +
-        '[data-light=none] .led{background:#f59e0b;box-shadow:0 0 8px #f59e0b;animation:led .5s step-end infinite}' +
+        '[data-light=low] .led{background:#ef4444;box-shadow:0 0 8px #ef4444;animation:led .5s step-end infinite}' +
+        '[data-light=none] .led{background:#f59e0b;box-shadow:0 0 8px #f59e0b;animation:led 2s step-end infinite}' +
         '@keyframes led{0%{opacity:1}50%{opacity:.15}}' +
         '@media (prefers-reduced-motion:reduce){.led{animation:none!important}}</style>' +
         '<h1 class="card-header"></h1><div class="wrap"><div class="light" hidden><span class="led" aria-hidden="true"></span><span class="light-text"></span></div><div class="twin"></div><div class="chart"></div></div></ha-card>';

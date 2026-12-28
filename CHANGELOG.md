@@ -2,6 +2,12 @@
 
 All notable changes to this project. Newest first; format from [Keep a Changelog](https://keepachangelog.com).
 
+## [0.2.1] - 2026-12-28
+
+### Changed
+- The board's status light is easier to notice: every color is at full brightness, low suction blinks red twice a
+  second, and no reading now blinks amber slowly. The Home Assistant card's light matches.
+
 ## [0.2.0] - 2026-12-27
 
 ### Added

@@ -65,9 +65,9 @@ LED_HARNESS = r"""
 struct F { float state; };
 struct B { bool state; };
 struct Call {
-  bool on; float r = 0, g = 0;
+  bool on; float r = 0, g = 0, bright = 0;
   Call &set_rgb(float a, float b, float) { r = a; g = b; return *this; }
-  Call &set_brightness(float) { return *this; }
+  Call &set_brightness(float a) { bright = a; return *this; }
   Call &set_transition_length(int) { return *this; }
   void perform();
 };
@@ -88,17 +88,17 @@ Seen watch() {  // 4 seconds
     led();
     if (i && last.on != was) s.changes++;
     was = last.on;
-    if (last.on) { s.on++; s.r = last.r; s.g = last.g; }
+    if (last.on) { assert(last.bright == 1); s.on++; s.r = last.r; s.g = last.g; }
   }
   return s;
 }
 int main() {
   Seen s = watch(); assert(s.on == 16 && s.r == 0 && s.g > 0);             // fine: steady green
-  suction.state = -0.4; s = watch(); assert(s.on == 8 && s.changes <= 4 && s.r == 1 && s.g == 0);  // low: red, no wait
+  suction.state = -0.4; s = watch(); assert(s.on == 8 && s.changes == 15 && s.r == 1 && s.g == 0);  // low: fast red, no wait
   suction.state = 3; s = watch(); assert(s.r == 1 && s.g == 0);            // swapped tubes are not green either
   suction.state = -150; vacuum_low.state = true; s = watch(); assert(s.on == 16 && s.r == 0);  // follows the reading
-  suction.state = NAN; s = watch(); assert(s.on == 8 && s.changes == 15 && s.r == 1 && s.g > 0);  // none: fast amber
-  suction.state = -150; sensor_fault.state = true; s = watch(); assert(s.changes == 15 && s.g > 0);
+  suction.state = NAN; s = watch(); assert(s.on == 8 && s.changes <= 4 && s.r == 1 && s.g > 0);  // none: slow amber
+  suction.state = -150; sensor_fault.state = true; s = watch(); assert(s.changes <= 4 && s.g > 0);
   std::puts("led host test: ok");
 }
 """

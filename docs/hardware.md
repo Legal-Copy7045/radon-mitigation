@@ -108,10 +108,10 @@ some copies of the board leave the two small pads marked **RGB** unjoined. Unplu
 of solder (not the pads marked **IN-OUT**, which are part of the power wiring). The Home Assistant card shows the same
 light: [dashboard.md](dashboard.md).
 
-It follows the same 30-second average as the device's page, so a change shows within about half a minute.
+It is always at full brightness, and in the printed box it sits behind the lid's vent slots. It follows the same 30-second average as the device's page, so a change shows within about half a minute.
 
 | LED | Meaning |
 |---|---|
-| Dim green | Suction is fine |
-| Slow red blink | Suction is weaker than the alarm threshold right now. *Vacuum lost* turns on in Home Assistant if it stays that way for the alarm delay |
-| Fast amber blink | No reading from the sensor: check the four wires, then restart the device |
+| Steady green | Suction is fine |
+| Fast red blink (twice a second) | Suction is weaker than the alarm threshold right now. *Vacuum lost* turns on in Home Assistant if it stays that way for the alarm delay |
+| Slow amber blink (every 2 seconds) | No reading from the sensor: check the four wires, then restart the device |
