@@ -15,7 +15,6 @@ the snaps were only simulated. Expect small adjustments.
 | File | Use |
 |---|---|
 | [`enclosure/radon-airflow-monitor.3mf`](../enclosure/radon-airflow-monitor.3mf) | Print this: all three parts on one plate for a Bambu Lab P2S. |
-| [`enclosure/radon-airflow-monitor.step`](../enclosure/radon-airflow-monitor.step) | For editing in CAD. It also holds stand-ins for the electronics, ties and pipe: don't print those. |
 
 ## Print
 
